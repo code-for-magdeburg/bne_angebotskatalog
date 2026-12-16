@@ -92,7 +92,7 @@ const OfferDetails = ({ offer }: { offer: Offer }) => {
 
       <p className="mt-8 whitespace-pre-line">{offer.description}</p>
 
-      <Section title="Auf einen Blick">
+      <Section title="Auf einen Blick" hideTitle>
         <dl>
           <Fact label="Dauer">{durationLabel(offer.timeframe_duration_minutes)}</Fact>
           <Fact label="Rhythmus">{recurrence}</Fact>

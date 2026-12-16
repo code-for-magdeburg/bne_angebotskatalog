@@ -11,7 +11,7 @@ interface SectionProps {
 export const Section = ({ title, children, hideTitle = false }: SectionProps) => {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="mt-10">
+    <section aria-labelledby={headingId} className={`mt-${hideTitle ? 4 : 10}`}>
       <h2 id={headingId} className={hideTitle ? 'sr-only' : 'mb-4 text-xl font-semibold text-[var(--text-h)]'}>
         {title}
       </h2>

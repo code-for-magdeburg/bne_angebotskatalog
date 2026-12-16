@@ -4,7 +4,9 @@ networks:
 
 services:
   db:
-    image: mariadb:latest
+    build:
+      context: ./database
+      dockerfile: Dockerfile
     container_name: bne_db
     restart: unless-stopped
     # Don't expose ports to host - only accessible within the network
@@ -58,7 +60,9 @@ services:
       - backend-network
 
   nginx:
-    image: nginx:alpine
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
     container_name: bne_nginx
     restart: unless-stopped
     ports:

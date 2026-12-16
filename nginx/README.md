@@ -2,6 +2,9 @@
 
 The single entry point of the stack: it publishes `${PORT}` and routes by path to the backend or the frontend.
 
+`Dockerfile` is the official nginx image with the latest Alpine security updates. The configs are not part of the
+image; the compose files mount them.
+
 ## Configs
 
 | File                  | Used by                  | `/` goes to                                        |
@@ -43,7 +46,7 @@ over the same port.
 # syntax (the upstream names have to resolve, so map them to anything)
 docker run --rm --add-host backend:127.0.0.1 --add-host frontend:127.0.0.1 \
   --add-host host.docker.internal:host-gateway \
-  -v "$PWD/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:alpine nginx -t
+  -v "$PWD/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro" bne_angebotskatalog-nginx nginx -t
 
 # in the running stack
 docker exec bne_nginx nginx -t

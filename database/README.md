@@ -4,6 +4,15 @@ MariaDB schema and seed data for the BNE-Angebotskatalog. Docker Compose mounts
 this directory at `/docker-entrypoint-initdb.d` of the `db` container, so the
 scripts run in name order — but only on an **empty** `db_data` volume.
 
+## Image
+
+`Dockerfile` builds the `db` image from `mariadb:13.1.2`: it installs the
+current Ubuntu updates and replaces `gosu` with one built from source with the
+current Go (the upstream binary's old Go stdlib fills Trivy reports). Remaining
+OS findings with status `affected` have no Ubuntu fix yet; rebuild with
+`docker compose build --pull --no-cache db` to pick up new ones. The entrypoint
+skips the `Dockerfile` in the init folder ("ignoring").
+
 ## Database and user
 
 The official MariaDB entrypoint creates them before it runs the scripts, from

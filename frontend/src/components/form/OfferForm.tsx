@@ -284,7 +284,7 @@ export const OfferForm = ({ offer, institution, session }: OfferFormProps) => {
         />
       </div>
 
-      <Section title="Auf einen Blick">
+      <Section title="Auf einen Blick" hideTitle>
         <FormRow title="Dauer">
           <TextField
             label="Dauer in Minuten"
@@ -302,7 +302,7 @@ export const OfferForm = ({ offer, institution, session }: OfferFormProps) => {
             <TextField
               label="Wiederholung alle"
               hideLabel
-              placeholder="Alle … (leer: einmalig)"
+              placeholder="Alle … (leer: kein fester Rhythmus)"
               inputMode="numeric"
               value={values.recurrence_interval}
               onChange={set('recurrence_interval')}
