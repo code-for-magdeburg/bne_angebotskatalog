@@ -2,7 +2,7 @@
 
 The API is flat like the `offer` table; `locations`, `target_groups` and
 `sdgs` are the values of the join tables. Address and link are written nested
-and belong to the offer (prototype.md D1).
+and belong to the offer.
 
 The write tests run as `redaktion`; who may write is covered by
 `test_permissions.py`.

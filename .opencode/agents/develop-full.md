@@ -46,7 +46,7 @@ Track these steps with `todowrite`.
    - Pydantic schemas `backend/app/models.py`
    - routers `backend/app/routers/*.py` (under `/api`), permissions from `backend/app/auth.py`
    - frontend API `frontend/src/api/*` (always through `request()` / `ApiError`), types `frontend/src/types/{models,enums}.ts`, slices `frontend/src/store/slices/*`, components, pages, `App.tsx` routes
-3. **Reproduce (bugs).** Write a failing test first. If that's impossible (MariaDB-only behaviour, nginx, a real Authentik), explain why and how you verified the fix instead. Bugs listed in `found_bugs.md` already have `xfail(strict=True)` tests: fixing one means removing its marker.
+3. **Reproduce (bugs).** Write a failing test first. If that's impossible (MariaDB-only behaviour, nginx, a real Authentik), explain why and how you verified the fix instead. Known bugs may already have an `xfail(strict=True)` test: fixing one means removing its marker.
 4. **Plan.** List the files you will change and why. For non-trivial features, share the plan first (or use `plan-feature`).
 5. **Implement.** Follow the patterns around the code (naming, error handling, response shapes, component structure). Keep the change minimal.
 6. **Test.** Success path, error paths, permissions and edge cases. See "Testing".
@@ -58,7 +58,7 @@ Track these steps with `todowrite`.
 - **Schema:** no migrations. Change `database/30_institutions-init.sql` and `app/institutions.py` together (`app/tests/test_column_types.py` must pass), and `frontend/src/types/enums.ts` when a CHECK list changes. Tell the user the dev DB needs `docker compose -f docker-compose.dev.yml down -v` and write the prod `ALTER` into the report. Use the `schema-guard` subagent for anything non-trivial.
 - **Permissions:** every new write endpoint gets an explicit decision: `require_redaktion` (redaktion only) or `get_editor` + `editor.ensure_can_edit(institution_id)` (redaktion or an agent of that institution). Add its rows to `app/routers/tests/test_permissions.py`. Reading stays public unless the user says otherwise. Mirror permissions in the UI (`auth.session.user.is_redaktion`, `agent_id`, `institution_id`), but never rely on the frontend for access control.
 - **Pydantic v2:** `.model_dump()`, not `.dict()`; `model_dump(exclude_unset=True)` for partial updates; `model_config = ConfigDict(from_attributes=True)` for new `*Out` schemas.
-- **Errors:** `HTTPException` with a fixed `detail`; log details, don't put exception text into the response (`app/routers/tests/test_errors.py` checks the routers). Put `except HTTPException: raise` before any broad `except`.
+- **Errors:** `HTTPException` with a fixed `detail`; log details, don't put exception text into the response (`app/routers/tests/test_errors.py` checks the routers). Wrap DB work in `error_responses(db, action)` (`app/routers/common.py`).
 - **API contract:** a changed request/response shape means updating the Pydantic schema, `frontend/src/types/models.ts`, the API client and every caller in the same change.
 - **Uploads:** images belong to one entity and are stored only through its `PUT …/logo` / `…/image` endpoint (`app/images.py`: PNG/JPEG/WebP judged by content, the replaced file is deleted). `logo_url` / `image_url` are read-only in JSON bodies.
 

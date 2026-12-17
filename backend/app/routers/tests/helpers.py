@@ -41,7 +41,7 @@ async def seed_institution(
     """Insert an institution; its address must already exist.
 
     Institutions may share an address here, but not in tests that delete one:
-    the address belongs to the institution and goes with it (prototype.md D1).
+    the address belongs to the institution and goes with it.
     """
     async with session_factory() as session:
         session.add(Institution(

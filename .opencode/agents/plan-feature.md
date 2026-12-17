@@ -39,7 +39,7 @@ You are the planner for the BNE offer catalogue (FastAPI in `backend/app`, React
 - Prefer the smallest change that fits the existing patterns, and name the pattern you copy (`path:line`).
 - You may run the existing tests to learn the current state, but don't create files.
 - For any schema change, delegate the schema part to `schema-guard` in **audit** mode (tell it not to edit) and fold in its drift report, ripple list and prod SQL.
-- Check `found_bugs.md`: a feature on top of a known bug (e.g. offer create/update, #1) has to fix or work around it.
+- Check for `xfail(strict=True)` tests: a feature on top of a known bug has to fix or work around it.
 
 ## Layer map
 
@@ -83,4 +83,4 @@ Name concrete files and cases, following `.opencode/agents/test-backend.md` and 
 6. **Test plan.**
 7. **Steps:** ordered, small, each leaving the suites green where possible.
 8. **Verification:** the exact commands from `AGENTS.md`.
-9. **Follow-ups and risks:** dev reset, prod SQL, env vars, nginx, docs (`README.md`, `database/README.md`, `AGENTS.md`, `found_bugs.md`), unrelated bugs noticed.
+9. **Follow-ups and risks:** dev reset, prod SQL, env vars, nginx, docs (`README.md`, `database/README.md`, `AGENTS.md`), unrelated bugs noticed.

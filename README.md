@@ -12,7 +12,7 @@ schools and other groups.
 - **Login:** Authentik (OAuth2/OIDC), only for editing. Reading the catalogue is public.
 - **Deployment:** Docker Compose behind one nginx (`nginx/`)
 
-Status: a working prototype (`prototype.md`). Visitors search the catalogue in free text (a keyword mock for now; an
+Status: a working prototype. Visitors search the catalogue in free text (a keyword mock for now; an
 LLM later) and browse institutions and offers. Behind the login, agents edit their institution, its offers and their
 profile, and the redaktion manages everything.
 
@@ -27,7 +27,7 @@ profile, and the redaktion manages everything.
 - Redaktion = Authentik group `redaktion`.
 - One login = one agent = one institution: the backend finds the agent row by the login's email (unique,
   case-insensitive). An institution can have several agents; someone working for two institutions needs two logins.
-- A logged-in user who is neither can read, but edit nothing. The frontend's start for editing is `/verwaltung`.
+- A logged-in user who is neither can read, but edit nothing. The frontend's start for editing is `/settings`.
 
 ## Structure
 
@@ -41,7 +41,6 @@ profile, and the redaktion manages everything.
 ├── docker-compose.yml      # prod: db, backend, frontend, nginx
 ├── docker-compose.dev.yml  # dev: db, backend, nginx; Vite runs on the host
 ├── taskfile.yml            # dev:up, dev:down, demo:images, test, test:cov, fe:*
-├── prototype.md            # the prototype plan: decisions, API, steps
 ├── .env.example            # template for the root .env
 ├── AGENTS.md               # notes for coding agents (commands, gotchas)
 └── .opencode/agents/       # agent prompts (develop, plan, schema guard, tests)
@@ -49,7 +48,7 @@ profile, and the redaktion manages everything.
 
 ## Getting started
 
-Prerequisites: Docker with Compose. For development also Node.js 22 and Python ≥ 3.11, and optionally
+Prerequisites: Docker with Compose. For development also Node.js 22 (≥ 22.12) and Python ≥ 3.11, and optionally
 [Task](https://taskfile.dev).
 
 1. Create the root `.env` from the template and set at least `PORT`, `MARIADB_ROOT_PASSWORD` and
@@ -79,8 +78,7 @@ The DB, backend and nginx run in containers. Vite runs on the host, and nginx pr
 (`host.docker.internal:5173`, with HMR). Open the app at `http://localhost:${PORT}`, not on Vite's port, so that
 `/api` works. The backend reloads on changes in `backend/app/`.
 
-`task dev:up` first copies the demo images the seed refers to into `backend/public/` (`task demo:images`). For the
-prod stack, whose uploads live in a volume, run `task demo:images:prod` once the stack is up.
+`task dev:up` first copies the demo images the seed refers to into `backend/public/` (`task demo:images`).
 
 The official SDG icons the frontend shows for each offer (`sdg-01.png` … `sdg-17.png`) are part of the app, not
 uploads: they live in `frontend/public/sdg/` and are served by Vite (dev) or the frontend container (prod) under
@@ -119,19 +117,19 @@ The DB password only takes effect when the DB volume is created. To change it la
 ## Services and routes
 
 ```
-browser ──► nginx :${PORT} ──┬─ /api/, /public/, /docs, /redoc, /openapi.json ──► backend :8000 ──► db :3306
+browser ──► nginx :${PORT} ──┬─ /api/, /public/ (dev also /docs, /redoc, /openapi.json) ──► backend :8000 ──► db :3306
                              └─ everything else ──► frontend :80 (prod) / Vite on the host :5173 (dev)
 ```
 
 | Path            | Service  | Notes                                                    |
 |-----------------|----------|----------------------------------------------------------|
-| `/api/…`        | backend  | REST API; request bodies up to 5 MB                       |
+| `/api/…`        | backend  | REST API; request bodies up to 6 MB (images up to 5 MB)   |
 | `/public/…`     | backend  | uploaded images (prod: `uploads` volume)                  |
-| `/docs`, `/redoc`, `/openapi.json` | backend | API documentation                      |
+| `/docs`, `/redoc`, `/openapi.json` | backend | API documentation, only in dev         |
 | `/callback`     | frontend | end of the Authentik login                                |
-| `/`             | frontend | search (`?suche=` + filters); `/institutionen` lists all institutions |
-| `/institutionen/:id`, `/angebote/:id` | frontend | institution and offer pages        |
-| `/verwaltung`, `…/bearbeiten`, `…/neu`, `/profil` | frontend | forms behind the login  |
+| `/`             | frontend | search (`?search=` + filters); `/institutions` lists all institutions |
+| `/institutions/:id`, `/offers/:id` | frontend | institution and offer pages           |
+| `/settings/:tab`, `…/edit`, `…/new` | frontend | forms behind the login               |
 | `/…`            | frontend | the app (SPA fallback to `index.html`)                    |
 
 Main endpoints:
@@ -176,6 +174,9 @@ docker compose -f docker-compose.dev.yml down -v    # reset the dev DB (deletes 
 Updating prod: `git pull && docker compose up -d --build`. Uploaded images live in the `uploads` volume; back it up
 together with the DB.
 
+A new prod DB starts empty: only the dev stack loads the demo data (`database/40_institutions-seed.sql`). The redaktion
+creates the first institutions, so the login has to be configured. Don't reuse a dev DB volume for prod.
+
 ## Troubleshooting
 
 | Symptom                                                    | Cause / fix                                                                 |
@@ -183,6 +184,7 @@ together with the DB.
 | `docker compose` stops with `INSTITUTIONS_DB_PASSWORD must be set` | `.env` missing or incomplete.                                         |
 | Backend logs `Access denied for user 'institutions'`        | The DB volume was created with another password. Reset (dev) or `ALTER USER` (see `database/README.md`). |
 | nginx exits with `host not found in upstream`               | An upstream service isn't running; check `docker compose ps`.              |
+| Requests answer 429                                         | Rate limit of the prod nginx. If it hits everybody at once, another proxy stands in front: see `nginx/README.md`. |
 | Dev: 502 on `/`                                             | Vite isn't running on the host, or not with `--host 0.0.0.0`.              |
 | Vite fails with a missing native binary (rollup, lightningcss) | `node_modules` was installed on another platform: `rm -rf node_modules && npm ci`. |
 | No login button                                             | `AUTHENTIK_*` not (completely) set; `GET /api/auth/config` says `enabled: false`. |

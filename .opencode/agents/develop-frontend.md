@@ -74,7 +74,7 @@ Track these steps with `todowrite`.
     - the forms `InstitutionForm`, `OfferForm`, `AgentForm` (+ `AgentFormLoader`), used by the pages and `/settings/profile`; `FormPage` wraps them (sr-only `h1`, window title),
     - parts: `Fields` (`hideLabel`, `placeholder`, `controlClassName`), `AddressFields`, `LinkFields`, `ImageUpload`, `ChoicePicker`, `FormRow`, `WithIcon`, `FormFooter` (= `RequiredNote` + `FormErrors` + `FormActions`), `FormNotices`, `DeleteButton` + `ConfirmDialog`,
     - non-component helpers in `.ts` files: `values.ts`, `formState.ts` (history state `created`/`saved`), `pageStyles.ts`, `targetGroups.ts`,
-  - `settings/` (`settingsTabs.ts` with `settingsRole(me)`, `SettingsTabs`, the redaktion tabs `InstitutionsTab`, `OffersTab`, `AgentsTab`),
+  - `settings/` (`tabs.ts` with `settingsRole(me)`, `SettingsTabs`, the redaktion tabs `InstitutionsTab`, `OffersTab`, `AgentsTab`),
   - `layout/`, `loading/`, `search/`.
 - `pages/` and the routes in `App.tsx`. URLs are English: `/institutions/:id`, `/institutions/new`, `/institutions/:id/edit`, `/institutions/:id/offers/new`, `/institutions/:id/agents/new`, `/offers/:id(/edit)`, `/agents/:id/edit`, `/settings/:tab`, `?search=` with the filters `institution`, `type`, `location`, `price_from`, `price_to`. Old German URLs fall through to `/`. Route ids go through `utils/routeId.ts`.
 - `/settings`: the redaktion has the tabs `institutions`, `offers`, `agents` (lists with edit links); an agent only `profile` (no tab bar), and edits their institution and its offers from the institution page. `/settings` and unknown tabs open the role's first tab. The header (`UserMenu`) shows agents icon links to `/settings/profile` and their institution, everyone else "Verwaltung".
@@ -106,7 +106,7 @@ Track these steps with `todowrite`.
   - Full-width bars: `fixed inset-x-0` with an inner `max-w-5xl` container plus a spacer at the end of the content. `w-screen` tricks overflow by the scrollbar width.
   - `ImageWithFallback` renders a `<div>` without an image: never put it inside a `<p>` (React warns "div cannot be a descendant of p"; `OfferPage` still has that).
 - **Texts:** UI texts German; URLs, query parameters, code, identifiers, comments and tests English. Labels for enum values live in `types/labels.ts`. `AGENTS.md` and the root `README.md` still describe German URLs; that is stale (outside `frontend/`, report it, don't fix it).
-- **Exports:** a component file exports components only; constants and helpers shared between files go in a `.ts` file next to it (`pageStyles.ts`, `settingsTabs.ts`, `targetGroups.ts`).
+- **Exports:** a component file exports components only; constants and helpers shared between files go in a `.ts` file next to it (`pageStyles.ts`, `tabs.ts`, `targetGroups.ts`).
 - **Accessibility:** real buttons/links, labelled inputs, roles the tests can query (`getByRole`, `getByLabelText`).
 
 ## Testing

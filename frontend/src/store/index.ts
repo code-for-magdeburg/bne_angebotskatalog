@@ -1,7 +1,7 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import authReducer from './slices/authSlice'
-import institutionsReducer from './slices/institutionsSlice'
-import offersReducer from './slices/offersSlice'
+import { institutionsReducer } from './slices/institutionsSlice'
+import { offersReducer } from './slices/offersSlice'
 import { loadSession, saveSession } from './sessionStorage'
 
 const rootReducer = combineReducers({

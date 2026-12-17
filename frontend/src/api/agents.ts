@@ -1,7 +1,7 @@
 import type { Agent, AgentInput, AgentPublic, AgentUpdate } from '../types';
-import { fileForm, queryString, request, type Pagination } from './request';
+import { fileForm, request, requestAll } from './request';
 
-export interface AgentFilter extends Pagination {
+export interface AgentFilter {
   institution_id?: string;
 }
 
@@ -9,7 +9,7 @@ export interface AgentFilter extends Pagination {
 // backend adds the phone number (`Agent`), otherwise it answers `AgentPublic`.
 
 export const getAgents = (filter: AgentFilter = {}, authToken?: string) =>
-  request<(Agent | AgentPublic)[]>(`/agents/${queryString({ ...filter })}`, undefined, authToken);
+  requestAll<Agent | AgentPublic>('/agents/', { ...filter }, authToken);
 
 export const getAgent = (id: string, authToken?: string) =>
   request<Agent | AgentPublic>(`/agents/${id}`, undefined, authToken);

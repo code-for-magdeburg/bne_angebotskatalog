@@ -68,7 +68,7 @@ def lookup_reference(column: str, table: str) -> sa.ForeignKeyConstraint:
     return sa.ForeignKeyConstraint([column], [f"{table}.name"], onupdate="RESTRICT", ondelete="RESTRICT")
 
 
-# Address and link rows belong to one owner (prototype.md D1): replacing or
+# Address and link rows belong to one owner: replacing or
 # removing them, or deleting the owner, deletes the row.
 OWNED_ROW = dict(lazy="selectin", uselist=False, cascade="all, delete-orphan", single_parent=True)
 

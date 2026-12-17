@@ -54,10 +54,10 @@ test('an old type parameter in the URL is ignored', async () => {
   expect(screen.getByRole('heading', { level: 3, name: 'Gartenverein' })).toBeInTheDocument();
 });
 
-test('shows the backend error', async () => {
+test('shows a failed load in German', async () => {
   getInstitutionsMock.mockRejectedValue(new ApiError(500, 'Internal Server Error', 'Internal server error'));
 
   renderPage();
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Der Server hat einen Fehler gemeldet.');
 });

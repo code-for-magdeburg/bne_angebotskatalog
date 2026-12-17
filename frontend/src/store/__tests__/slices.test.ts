@@ -26,16 +26,14 @@ describe.each([
     run: (store: AppStore) => store.dispatch(fetchInstitutions()),
     api: jest.mocked(getInstitutions) as jest.Mock,
     items: [institution(), institution({ id: uuid(2) })],
-    fallback: 'Institutionen konnten nicht geladen werden',
   },
   {
     name: 'offers' as const,
     run: (store: AppStore) => store.dispatch(fetchOffers()),
     api: jest.mocked(getOffers) as jest.Mock,
     items: [offer()],
-    fallback: 'Angebote konnten nicht geladen werden',
   },
-])('$name slice', ({ name, run, api, items, fallback }) => {
+])('$name slice', ({ name, run, api, items }) => {
   test('is loading while the request runs', () => {
     api.mockReturnValue(new Promise(() => {}));
     const store = makeStore({ [name]: { items: [], loaded: false, loading: false, error: 'old error' } });
@@ -50,17 +48,22 @@ describe.each([
     expect(store.getState()[name]).toEqual({ items, loaded: true, loading: false, error: null });
   });
 
-  test('keeps the old items and stores the error message on failure', async () => {
+  test('keeps the old items and stores a German message on failure', async () => {
     api.mockRejectedValue(new ApiError(500, 'Internal Server Error', 'Internal server error'));
     const store = makeStore({ [name]: { items, loaded: true, loading: false, error: null } });
     await run(store);
-    expect(store.getState()[name]).toEqual({ items, loaded: true, loading: false, error: 'Internal server error' });
+    expect(store.getState()[name]).toEqual({
+      items,
+      loaded: true,
+      loading: false,
+      error: 'Der Server hat einen Fehler gemeldet. Bitte später noch einmal versuchen.',
+    });
   });
 
-  test('falls back to a German message when the error has none', async () => {
-    api.mockRejectedValue({});
+  test('an unreachable server has a German message too', async () => {
+    api.mockRejectedValue(new TypeError('Failed to fetch'));
     const store = makeStore();
     await run(store);
-    expect(store.getState()[name].error).toBe(fallback);
+    expect(store.getState()[name].error).toBe('Der Server ist nicht erreichbar. Bitte später noch einmal versuchen.');
   });
 });

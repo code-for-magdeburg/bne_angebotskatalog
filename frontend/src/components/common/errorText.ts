@@ -1,6 +1,6 @@
 import { ApiError } from '../../api/request';
 
-// The backend's fixed `detail` texts (prototype.md §4) in German
+// The backend's fixed `detail` texts in German
 const DETAILS: Record<string, string> = {
   'Constraint violation': 'Die Angaben passen nicht zu den Regeln der Datenbank. Bitte die Eingaben prüfen.',
   "Agent does not belong to the offer's institution": 'Die Ansprechperson gehört nicht zu dieser Institution.',
@@ -27,6 +27,7 @@ export const errorText = (error: unknown): string => {
   if (error.status === 401) return 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.';
   if (error.status === 403) return 'Dafür fehlt Ihnen die Berechtigung.';
   if (error.status === 422) return `Die Angaben sind ungültig: ${error.message}`;
+  if (error.status === 429) return 'Zu viele Anfragen. Bitte kurz warten und noch einmal versuchen.';
   if (error.status >= 500) return 'Der Server hat einen Fehler gemeldet. Bitte später noch einmal versuchen.';
   return error.message;
 };

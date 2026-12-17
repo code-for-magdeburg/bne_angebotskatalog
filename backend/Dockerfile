@@ -12,6 +12,10 @@ RUN pip install --no-cache-dir -r requirements.txt \
 
 COPY . .
 
+# The process may only write uploads. A new `uploads` volume takes over this owner
+RUN adduser -D -H -u 10001 app && chown -R app:app public
+USER app
+
 EXPOSE 8000
 
 CMD ["python", "run.py"]

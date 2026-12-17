@@ -26,7 +26,7 @@ export const browser = {
 
 /** Only same-origin paths; anything else returns to the start page. */
 const safePath = (path: unknown): string =>
-  typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/';
+  typeof path === 'string' && /^\/(?![/\\])/.test(path) ? path : '/';
 
 /** Remember state and verifier, and return the Authentik URL to redirect to. */
 export const startLogin = async (config: AuthConfig, returnTo: string): Promise<string> => {

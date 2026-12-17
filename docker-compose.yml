@@ -11,14 +11,15 @@ services:
     restart: unless-stopped
     # Don't expose ports to host - only accessible within the network
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD must be set}
       # The entrypoint creates this database and user (GRANT ALL on it only)
       MARIADB_DATABASE: institutions
       MARIADB_USER: institutions
       MARIADB_PASSWORD: ${INSTITUTIONS_DB_PASSWORD:?INSTITUTIONS_DB_PASSWORD must be set}
     volumes:
       - db_data:/var/lib/mysql
-      - ./database:/docker-entrypoint-initdb.d
+      # Only the schema: the seed next to it is demo data for dev
+      - ./database/30_institutions-init.sql:/docker-entrypoint-initdb.d/30_institutions-init.sql:ro
     networks:
       - backend-network
 
@@ -42,8 +43,6 @@ services:
       # Optional: Authentik's base URL as the browser sees it, if it differs from AUTHENTIK_ISSUER
       AUTHENTIK_PUBLIC_ISSUER: ${AUTHENTIK_PUBLIC_ISSUER:-}
     volumes:
-      - ./backend:/app
-      # uploads live in a volume, not in the source tree
       - uploads:/app/public
     networks:
       - backend-network

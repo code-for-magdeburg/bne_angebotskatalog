@@ -80,7 +80,7 @@ export const AgentForm = ({ agent, institutionId, institutions, session, savedTo
       navigate(`/agents/${saved.id}/edit`, { state: { created: true } satisfies FormState });
       return;
     }
-    // Agents may not change their email or institution (D8), so they don't send them
+    // Agents may not change their email or institution, so they don't send them
     const saved = await updateAgent(agent.id, redaktion ? { ...body, ...managed } : body, token);
     if (savedTo) navigate(savedTo, { replace: true, state: { saved: true } satisfies FormState });
     else navigate(`/institutions/${saved.institution_id}`);

@@ -1,0 +1,16 @@
+# Direct dependencies. requirements.txt is generated from this file, see README.md → Dependencies
+fastapi>=0.168
+uvicorn>=0.58
+sqlalchemy>=2.1
+aiomysql>=0.3.2
+pydantic>=2.14
+greenlet
+httpx>=0.29
+joserfc>=1.8             # JWT validation against Authentik's JWKS
+python-multipart>=0.0.36 # file uploads (UploadFile)
+
+# Tests
+pytest>=9.2
+pytest-asyncio>=1.5
+pytest-cov>=7.1
+aiosqlite>=0.22          # SQLite driver used by the tests

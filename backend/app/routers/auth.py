@@ -4,7 +4,7 @@ from typing import Optional
 from uuid import UUID
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -71,7 +71,7 @@ async def config():
 
 
 @router.post("/token", response_model=TokenResponse)
-async def exchange_code_for_token(request: TokenExchangeRequest):
+async def exchange_code_for_token(request: TokenExchangeRequest, http_response: Response):
     """Exchange the authorization code for an access token.
 
     The client secret stays on the server. The refresh token is not passed on:
@@ -98,7 +98,17 @@ async def exchange_code_for_token(request: TokenExchangeRequest):
     if response.status_code != 200:
         logger.warning("Token exchange rejected (%s): %s", response.status_code, response.text)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Login failed")
-    return response.json()
+    try:
+        token = TokenResponse.model_validate(response.json())
+    except ValueError:
+        # Not logged with its content: it may hold a token
+        logger.error("Unexpected token response from %s", settings.token_url)
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="Authentication service unavailable",
+        )
+    http_response.headers["Cache-Control"] = "no-store"
+    return token
 
 
 @router.get("/me", response_model=MeResponse)

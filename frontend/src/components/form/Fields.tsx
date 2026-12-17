@@ -5,13 +5,13 @@ const CONTROL =
   'w-full border bg-[var(--bg)] text-[var(--text-h)] placeholder:text-[var(--text)] placeholder:opacity-60 ' +
   'focus:border-[var(--accent)] focus:outline-none read-only:opacity-70 disabled:opacity-70';
 
-/** The border tells the state: invalid (red), required but still empty (amber), else neutral. */
 /** Height, corners and padding unless `controlClassName` sets them. */
 const LINE = 'h-11 rounded-md px-3 py-2';
 const BOX = 'rounded-md px-3 py-2';
 // Room on the right for the own caret (the native one sits at the border)
 const SELECT_LINE = 'h-11 rounded-md py-2 pl-3 pr-9';
 
+/** The border tells the state: invalid (red), required but still empty (amber), else neutral. */
 const borderClass = (error: string | undefined, missing: boolean) =>
   error ? 'border-red-600' : missing ? 'border-amber-500 dark:border-amber-400' : 'border-[var(--border)]';
 

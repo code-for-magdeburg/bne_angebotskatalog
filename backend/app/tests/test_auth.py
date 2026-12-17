@@ -1,4 +1,5 @@
 """Token validation and permissions in `app/auth.py`."""
+from types import SimpleNamespace
 from uuid import UUID
 
 import pytest
@@ -17,6 +18,7 @@ from app.auth import (
     require_redaktion,
     validate_token,
 )
+from app.institutions import Agent
 from app.routers.tests.helpers import seed_address, seed_agent, seed_institution, uid
 from app.tests.authentik_mock import CLIENT_ID, ISSUER, JWKS_URL, TOKEN_URL
 
@@ -112,6 +114,10 @@ class TestValidateToken:
         error = await rejected(validate_token(token, authentik_settings()))
         assert (error.status_code, error.detail) == (401, "Token expired")
 
+    async def test_token_without_expiry_is_rejected(self, fake_authentik):
+        error = await rejected(validate_token(fake_authentik.token(exp=None), authentik_settings()))
+        assert (error.status_code, error.detail) == (401, "Invalid token")
+
     async def test_token_signed_by_an_unpublished_key(self, fake_authentik):
         forged = RSAKey.generate_key(2048, parameters={"kid": fake_authentik.key.kid})
         error = await rejected(validate_token(fake_authentik.token(key=forged), authentik_settings()))
@@ -142,6 +148,17 @@ class TestValidateToken:
             assert error.status_code == 401
 
         assert fake_authentik.jwks_calls == 1
+
+    async def test_a_withdrawn_key_stops_working_once_the_cached_keys_are_too_old(self, fake_authentik, monkeypatch):
+        settings = authentik_settings()
+        withdrawn = fake_authentik.key
+        await validate_token(fake_authentik.token(), settings)
+        fake_authentik.rotate()
+        monkeypatch.setattr(auth, "JWKS_MAX_AGE_SECONDS", 0)
+
+        error = await rejected(validate_token(fake_authentik.token(key=withdrawn), settings))
+
+        assert (error.status_code, error.detail) == (401, "Invalid token")
 
     @pytest.mark.parametrize("failure", ["status", "network"])
     async def test_unreachable_jwks_is_503_and_not_cached(self, fake_authentik, failure):
@@ -201,6 +218,7 @@ class TestPermissions:
         (" AGENT@Example.org ", None, uuid(1)),
         ("other@example.org", True, uuid(3)),
         ("agent@example.org", False, None),
+        ("agent@example.org", "false", None),
         ("nobody@example.org", True, None),
         (None, True, None),
     ])
@@ -209,6 +227,18 @@ class TestPermissions:
         async with api_session_factory() as db:
             agent = await current_agent(user, db)
         assert (agent.id if agent else None) == expected
+
+    @pytest.mark.parametrize("email, matches", [("jorg@example.org", True), ("jörg@example.org", False)])
+    async def test_current_agent_ignores_a_match_that_only_the_collation_makes(self, email, matches):
+        """MariaDB's utf8mb4_unicode_ci finds "jorg" for "jörg"; SQLite doesn't, so the session is a stub."""
+        agent = Agent(email="jorg@example.org")
+
+        class AccentInsensitiveSession:
+            async def execute(self, _query):
+                return SimpleNamespace(scalar_one_or_none=lambda: agent)
+
+        user = CurrentUser(email=email, username="u", roles=(), email_verified=True)
+        assert await current_agent(user, AccentInsensitiveSession()) is (agent if matches else None)
 
     @pytest.mark.usefixtures("agents")
     async def test_get_editor_for_an_agent(self, api_session_factory):

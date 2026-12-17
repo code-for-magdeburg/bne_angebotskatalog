@@ -89,7 +89,7 @@ Root `backend/conftest.py`:
 ## Unreachable code / bugs
 
 - If a branch can't be reached through the public API, don't fake it. Get as close as possible and explain the line and why.
-- If you find a real bug, write a test for the correct behaviour. Fix it only if the fix is small and obvious. Otherwise mark the test `pytest.mark.xfail(strict=True, reason="found_bugs.md #N: …")`, add the bug to `found_bugs.md`, and report it.
+- If you find a real bug, write a test for the correct behaviour. Fix it only if the fix is small and obvious. Otherwise mark the test `pytest.mark.xfail(strict=True, reason="…")`, describe the bug in the reason, and report it.
 
 ## Reporting
 

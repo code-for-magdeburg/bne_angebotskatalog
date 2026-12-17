@@ -25,7 +25,9 @@ backend/
             ├── test_images.py       # logo / image uploads (app/images.py)
             ├── test_institutions.py
             ├── test_offers.py
-            └── test_permissions.py  # who may call which write endpoint
+            ├── test_permissions.py  # who may call which write endpoint
+            ├── test_search.py
+            └── test_validation.py   # input and page limits (422)
 ```
 
 `helpers.py` is named deliberately: `pytest.ini` only collects `test_*.py`, so
@@ -56,7 +58,8 @@ whatever `python` is on the `PATH` (activate the venv first); extra arguments
 are passed on to pytest.
 
 Inside the backend container (`requirements.txt` includes the test
-dependencies) the same works with `docker compose exec backend python -m pytest`.
+dependencies) the same works with
+`docker compose -f docker-compose.dev.yml exec backend python -m pytest`.
 The container only mounts `backend/`, so `test_column_types.py` is skipped
 there - it needs `database/`.
 
@@ -112,13 +115,9 @@ Python-side default (the backend generates them) and nothing to be
 
 Known bugs are pinned with `xfail(strict=True)`: the test asserts the
 behaviour the code *should* have, so a normal run reports them as `xfailed`.
-None are pinned at the moment:
+None are pinned at the moment.
 
-```
-243 passed
-```
-
-Those xfails are pinned defects, not a flaky-test allowance. When a bug is
+Such xfails are pinned defects, not a flaky-test allowance. When a bug is
 fixed, its tests pass, which `strict` turns into a failure - remove the
 markers in the same change. `pytest --runxfail` shows why each one fails.
 

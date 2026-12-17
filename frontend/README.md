@@ -18,16 +18,16 @@ frontend/
 │   ├── api/          # request.ts (fetch wrapper, ApiError) + one module per resource
 │   ├── assets/       # imported by components (bundled)
 │   ├── components/   # <feature>/Component.tsx (+ Styled.ts), __tests__/
-│   ├── hooks/        # useAppDispatch / useAppSelector, useAsync (load on a page), useDelete, useSubmit
+│   ├── hooks/        # useAppDispatch / useAppSelector, useCatalog (all institutions + offers), useAsync (load on a page), useDelete, useSubmit
 │   ├── pages/        # one component per route (see Pages)
 │   ├── store/        # makeStore(), slices/
 │   ├── test/         # renderWithProviders, fetch mocks, fixtures
-│   ├── types/        # models.ts (API responses), enums.ts (SQL CHECK value lists), labels.ts (German labels)
+│   ├── types/        # models.ts (API responses), enums.ts (SQL lookup tables), labels.ts (German labels)
 │   ├── utils/        # format.ts (offer texts), permissions.ts (which edit buttons to show), routeId.ts, pkce.ts
 │   ├── App.tsx       # routes
 │   └── main.tsx
 ├── public/           # copied as-is into dist (favicon)
-├── Dockerfile        # node:22-alpine build -> nginx:alpine serving dist
+├── Dockerfile        # node:22-alpine build -> nginx (same version as nginx/Dockerfile) serving dist
 └── nginx.conf        # SPA fallback inside the frontend container
 ```
 
@@ -47,13 +47,19 @@ Run in `frontend/` after `npm ci`:
 `node_modules` contains platform-specific binaries (Vite/Rolldown, Tailwind). Install on the machine that runs the
 commands: a `node_modules` installed in a Linux container doesn't work on macOS, and vice versa.
 
+The `overrides` in `package.json` lift `glob` and `test-exclude`, which Jest 30.5 pulls in, to versions without known
+vulnerabilities. Remove them once `npm audit` stays clean without them.
+
 ## API
 
 `src/api/request.ts` prefixes every path with `/api`. In the running stack nginx forwards `/api/` to the backend, so
 the frontend uses relative URLs only and has no API base-URL setting.
 
+The backend sends lists in pages of at most 500 rows. `requestAll()` fetches all of them; `getInstitutions()`,
+`getOffers()` and `getAgents()` use it.
+
 `src/types/models.ts` mirrors the backend's `*Out` schemas in `backend/app/models.py`; `src/types/enums.ts` mirrors the
-CHECK value lists in `database/30_institutions-init.sql`. Change them together.
+lookup tables in `database/30_institutions-init.sql`. Change them together.
 
 Errors are thrown as `ApiError` with `status` and the backend's `detail` (a string, or the joined `msg`s of a 422).
 
@@ -115,5 +121,5 @@ Vite. VV's `jest-transformer-svg` turns them into React components instead, whic
 docker build -t bne_frontend frontend
 ```
 
-The image serves the built app on port 80 with an SPA fallback (`frontend/nginx.conf`). The outer nginx is meant to
-route `/` to it and `/api/` to the backend; that wiring is still open (`upgradeDevStack.md` §6/§7).
+The image serves the built app on port 80 with an SPA fallback (`frontend/nginx.conf`). The outer nginx routes `/` to
+it and `/api/` to the backend (`nginx/README.md`).

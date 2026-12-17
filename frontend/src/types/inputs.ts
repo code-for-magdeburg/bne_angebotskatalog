@@ -25,7 +25,7 @@ export interface InstitutionInput {
   link: LinkInput | null;
 }
 
-/** Agents may change everything but the type (prototype.md D5), so they leave it out. */
+/** Agents may change everything but the type, so they leave it out. */
 export type InstitutionUpdate = Partial<InstitutionInput>;
 
 export interface OfferInput {
@@ -62,5 +62,5 @@ export interface AgentInput {
   link: LinkInput | null;
 }
 
-/** Agents editing themselves leave out `email` and `institution_id` (prototype.md D8). */
+/** Agents editing themselves leave out `email` and `institution_id`. */
 export type AgentUpdate = Partial<AgentInput>;

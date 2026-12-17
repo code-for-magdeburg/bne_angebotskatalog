@@ -1,14 +1,11 @@
 # Router for the natural-language search (mocked keyword scorer for now, see app/search.py)
-import logging
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_async_session
 from ..models import SearchRequest, SearchResponse, SearchResult
 from ..search import search
-
-logger = logging.getLogger(__name__)
+from .common import error_responses
 
 router = APIRouter()
 
@@ -19,9 +16,6 @@ async def search_catalogue(
     db: AsyncSession = Depends(get_async_session),
 ):
     """Offers for a free-text query, best first. Public."""
-    try:
+    async with error_responses(db, "Searching"):
         hits = await search(request.query, db)
         return SearchResponse(results=[SearchResult(**hit.__dict__) for hit in hits])
-    except Exception:
-        logger.exception("Search failed")
-        raise HTTPException(status_code=500, detail="Internal server error")

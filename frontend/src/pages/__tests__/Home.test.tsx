@@ -104,10 +104,10 @@ test('a refetch keeps showing the results', async () => {
   expect(searchMock).toHaveBeenCalledTimes(1);
 });
 
-test('shows the backend error', async () => {
+test('shows a failed load in German', async () => {
   getOffersMock.mockRejectedValue(new ApiError(500, 'Internal Server Error', 'Internal server error'));
 
   renderHome('/?search=Kino');
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('Internal server error');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Der Server hat einen Fehler gemeldet.');
 });

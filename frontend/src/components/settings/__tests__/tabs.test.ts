@@ -1,5 +1,5 @@
 import { me, uuid } from '../../../test/utils';
-import { settingsPath, settingsRole, settingsTabs } from '../settingsTabs';
+import { settingsPath, settingsRole, settingsTabs } from '../tabs';
 
 test('the redaktion edits everything, even with an agent row', () => {
   const role = settingsRole(me({ is_redaktion: true }));

@@ -1,4 +1,4 @@
-"""POST /api/search/ and the keyword scorer behind it (`app/search.py`, prototype.md D6, D11).
+"""POST /api/search/ and the keyword scorer behind it (`app/search.py`).
 
 The scorer is a stand-in for the LLM; these tests pin the response contract
 and the scorer's basic behaviour.

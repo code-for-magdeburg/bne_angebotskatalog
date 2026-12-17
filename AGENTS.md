@@ -12,7 +12,7 @@ Backend (from `backend/`, with the venv: `python3 -m venv .venv && .venv/bin/pip
   `concurrency = ["greenlet", "thread"]` and `branch = true`; without greenlet, async endpoint bodies look uncovered).
 - `task test` / `task test:cov` use `backend/.venv`. `run_tests.sh` uses whatever `python` is on the `PATH`.
 - No backend linter or type checker.
-- Expected result: `492 passed`, no xfails and no warnings summary.
+- Expected result: all pass (547 in December 2026), no xfails and no warnings summary.
 
 Frontend (from `frontend/`, after `npm ci` on the machine that runs it):
 - `npm test` (Jest 30, ts-jest, jsdom); one file: `npx jest src/components/auth/__tests__/Callback.test.tsx`
@@ -53,14 +53,18 @@ Dev and prod share container names (`bne_*`) and the DB volume.
     (or `ensure_can_edit_agent(agent_id)`), and rows in `test_permissions.py`'s matrix.
   - Agent reads use `get_optional_editor` (phone only for editors); `as_user` overrides `get_optional_user` too.
 - Search: `POST /api/search/` calls `search(query, db)` in `app/search.py`, a keyword mock that the LLM replaces
-  later (prototype.md phase E). Keep the response shape (`SearchResponse`: `offer_id`, `score`, `reason` per hit,
-  prototype.md D11); the frontend shows the offers with their `reason`.
+  later. Keep the response shape (`SearchResponse`: `offer_id`, `score`, `reason` per hit); the frontend shows the
+  offers with their `reason`.
 - Address and link rows are owned by one institution / agent / offer, written nested (`routers/owned.py`), and
   deleted with it. Images change only through `PUT/DELETE …/logo|image` (`app/images.py`), which delete replaced
   files; tests monkeypatch `images.UPLOAD_DIR` to a `tmp_path` subfolder.
 - Without `AUTHENTIK_*` the app starts, reads work, and writes answer 503. Error details go to the log, not the
   response: a constraint violation answers 400 `Constraint violation`, anything else 500 `Internal server error`
-  (`app/routers/tests/test_errors.py`).
+  (`app/routers/tests/test_errors.py`). Wrap an endpoint's DB work in `error_responses(db, action)` and look rows up
+  with `get_or_404` (`routers/common.py`).
+- `*Create`/`*Update` schemas use the bounded types of `app/models.py` (`Text`, `Integer`, `LookupValue`, …): SQLite
+  accepts values that are a data error (500) on MariaDB. MariaDB's collation also ignores case *and accents* in `=`;
+  compare in Python where that decides rights (`current_agent`).
 - `ASGITransport` re-raises unhandled exceptions, so a 500 from an uncaught error surfaces as an exception in the
   test. The routers catch everything and answer 500, so their 500s do come back as responses.
 - `app/database.py` creates the engine lazily, so importing the app needs no DB settings. Keep it that way.
@@ -90,15 +94,19 @@ Dev and prod share container names (`bne_*`) and the DB volume.
   in `utils/format.ts`.
 - `request()` answers `undefined` for 204 and leaves the content type to the browser for `FormData` (image uploads).
 - Pages load single rows with `hooks/useAsync.ts` (memoize the loader with `useCallback`/`useMemo`; a new loader
-  starts a new call). The Redux slices hold only the full institution and offer lists of the start page.
+  starts a new call). The Redux slices (`createListSlice`) hold only the full institution and offer lists; pages read
+  them with `hooks/useCatalog.ts`. The list functions in `src/api/` use `requestAll()`, because the backend caps
+  `limit` at 500.
 - Edit buttons follow `utils/permissions.ts` (`isRedaktion`, `canEditInstitution`, `canEditAgent`); the backend
   still checks every write. Deletes use `components/form/DeleteButton.tsx` (`ConfirmDialog` + `hooks/useDelete.ts`).
 - Pages behind the login wrap their content in `RequireAuth` (`allowed(me)`, children may be a function of the
   session). Forms: `components/form/` (fields, `values.ts` for string state ↔ request body), `hooks/useSubmit.ts`,
-  `noValidate` with own German checks that mirror the SQL rules. Images upload only for existing rows (D3).
+  `noValidate` with own German checks that mirror the SQL rules. Images upload only for existing rows.
 - Show API errors through `components/common/errorText.ts`, which maps the backend's fixed `detail` texts to German;
   add new backend texts there.
-- UI texts and URLs are German (`/institutionen/:id`, `/angebote/:id`, `?suche=`); code and tests English.
+- UI texts are German; URLs (`/institutions/:id`, `/offers/:id`, `?search=`), code and tests English.
+- The prod nginx sends a CSP: nothing loads from other origins until `nginx/conf/nginx.conf` allows it.
+  It also limits requests per client (429), see `nginx/README.md`.
 - Store: `makeStore(preloaded)` for tests. The app `store` persists only `auth.session`, to `sessionStorage`
   (`store/sessionStorage.ts`).
 - Login: `components/auth/` (`AuthProvider` in `App.tsx`, `loginFlow.ts` with state + PKCE, `Callback` on
@@ -119,6 +127,4 @@ Dev and prod share container names (`bne_*`) and the DB volume.
 
 ## Stale docs to ignore
 
-- `upgradeDevStack.md` is the log of the dev-stack upgrade. Early sections describe intermediate states (e.g. "the
-  prod stack is broken until §7", `.example.env`); the final state is in the READMEs.
 - `.env.example` may lag behind the variables in `README.md` → Configuration; the README is right.

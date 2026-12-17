@@ -57,17 +57,21 @@ test('an unreachable config endpoint disables the login', async () => {
   await waitFor(() => expect(store.getState().auth.config?.enabled).toBe(false));
 });
 
-test('login redirects to Authentik and remembers the current path', async () => {
+test.each([
+  ['/offers', '/offers'],
+  ['/offers?search=Wald&type=kino', '/offers?search=Wald&type=kino'],
+  ['/callback?error=access_denied', '/'],
+])('login on %s redirects to Authentik and returns to %s', async (route, returnTo) => {
   getAuthConfigMock.mockResolvedValue(authConfig());
   const assign = jest.spyOn(browser, 'assign').mockImplementation(() => {});
-  const store = renderProvider();
+  const store = renderProvider({}, route);
   await waitFor(() => expect(store.getState().auth.config).not.toBeNull());
 
   fireEvent.click(screen.getByText('login'));
 
   await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
   expect(assign.mock.calls[0][0]).toMatch(/^https:\/\/auth\.example\.org\/application\/o\/authorize\/\?/);
-  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe('/offers');
+  expect(JSON.parse(sessionStorage.getItem('bne.login')!).returnTo).toBe(returnTo);
 });
 
 test('login does nothing before the config is loaded', async () => {

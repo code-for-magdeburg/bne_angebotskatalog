@@ -24,14 +24,6 @@ tasks:
     cmds:
       - cp assets/images/*.png backend/public/
 
-  demo:images:prod:
-    desc: Copy the demo images into the uploads volume of the running prod backend
-    preconditions:
-      - sh: docker ps -q -f name=^bne_backend$ -f status=running | grep -q .
-        msg: "bne_backend is not running: start the stack first (docker compose up -d --build)"
-    cmds:
-      - docker cp assets/images/. bne_backend:/app/public/
-
   test:
     desc: Run the backend tests (needs backend/.venv, see backend/README-Tests.md)
     dir: backend

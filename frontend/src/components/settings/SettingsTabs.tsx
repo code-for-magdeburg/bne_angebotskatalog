@@ -1,7 +1,7 @@
 import { IconPlus } from '@tabler/icons-react';
 import { Link, NavLink, useMatch } from 'react-router-dom';
 import { ACTION_LINK } from '../catalog/EditActions';
-import { REDAKTION_TABS, settingsPath, type SettingsTab } from './settingsTabs';
+import { REDAKTION_TABS, settingsPath, type SettingsTab } from './tabs';
 
 const TAB = 'inline-block border-b-2 px-4 py-2 font-medium';
 const ACTIVE = `${TAB} border-[var(--accent)] text-[var(--text-h)]`;

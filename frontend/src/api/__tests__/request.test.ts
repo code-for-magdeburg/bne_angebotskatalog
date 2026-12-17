@@ -1,4 +1,4 @@
-import { ApiError, fileForm, queryString, request } from '../request';
+import { ApiError, fileForm, PAGE_SIZE, queryString, request, requestAll } from '../request';
 import { fakeResponse, jsonResponse, mockFetch } from '../../test/utils';
 
 const fetchMock = mockFetch();
@@ -69,4 +69,17 @@ test.each([
   [{ institution_id: 3, name: 'a b' }, '?institution_id=3&name=a+b'],
 ])('queryString(%j) -> %p', (params, expected) => {
   expect(queryString(params)).toBe(expected);
+});
+
+test('requestAll fetches pages until one is not full', async () => {
+  const full = Array.from({ length: PAGE_SIZE }, (_, index) => index);
+  fetchMock.mockResolvedValueOnce(jsonResponse(200, full)).mockResolvedValueOnce(jsonResponse(200, ['last']));
+
+  await expect(requestAll('/offers/', { institution_id: 'x' }, 'tok')).resolves.toEqual([...full, 'last']);
+
+  expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    `/api/offers/?institution_id=x&skip=0&limit=${PAGE_SIZE}`,
+    `/api/offers/?institution_id=x&skip=${PAGE_SIZE}&limit=${PAGE_SIZE}`,
+  ]);
+  expect(fetchMock.mock.calls[1][1].headers).toMatchObject({ Authorization: 'Bearer tok' });
 });

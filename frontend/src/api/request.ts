@@ -63,11 +63,6 @@ export const fileForm = (file: File): FormData => {
   return form;
 };
 
-export interface Pagination {
-  skip?: number;
-  limit?: number;
-}
-
 /** `?key=value&…` for the defined values in the given order, or an empty string. */
 export const queryString = (params: Record<string, string | number | undefined>): string => {
   const query = new URLSearchParams();
@@ -76,4 +71,22 @@ export const queryString = (params: Record<string, string | number | undefined>)
   }
   const text = query.toString();
   return text ? `?${text}` : '';
+};
+
+/** The largest `limit` the backend accepts (MAX_PAGE_SIZE in app/routers/common.py). */
+export const PAGE_SIZE = 500;
+
+/** All rows of a list endpoint, page by page: the backend never sends more than `PAGE_SIZE` at once. */
+export const requestAll = async <T>(
+  path: string,
+  filter: Record<string, string | undefined> = {},
+  authToken?: string,
+): Promise<T[]> => {
+  const rows: T[] = [];
+  for (;;) {
+    const query = queryString({ ...filter, skip: rows.length, limit: PAGE_SIZE });
+    const page = await request<T[]>(`${path}${query}`, undefined, authToken);
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
 };

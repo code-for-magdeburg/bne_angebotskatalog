@@ -1,6 +1,8 @@
 import type { Me } from '../../api/auth';
 import { isRedaktion } from '../../utils/permissions';
 
+// Not `settingsTabs.ts`: next to `SettingsTabs.tsx` that name breaks case-insensitive file systems (macOS).
+
 /** The path segment after `/settings/`. */
 export type SettingsTabId = 'institutions' | 'offers' | 'agents' | 'profile';
 

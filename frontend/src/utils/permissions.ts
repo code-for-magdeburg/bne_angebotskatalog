@@ -1,4 +1,4 @@
-// What the logged-in user may change, mirroring the backend rules (prototype.md §1, §4).
+// What the logged-in user may change, mirroring the backend rules.
 // Only for showing buttons: the backend checks every write itself.
 import type { Me } from '../api/auth';
 

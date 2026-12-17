@@ -5,7 +5,7 @@ from urllib.parse import quote
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncEngine, AsyncSession
 from sqlalchemy.orm import sessionmaker
 
-# The app database and its user are both called 'institutions' (see database/00_init.sh).
+# The app database and its user are both called 'institutions' (created by the MariaDB entrypoint, see database/README.md).
 DB_USER = "institutions"
 DB_NAME = "institutions"
 

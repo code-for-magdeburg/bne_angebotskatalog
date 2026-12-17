@@ -46,8 +46,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = useCallback(async () => {
     if (!config) return;
-    browser.assign(await startLogin(config, location.pathname));
-  }, [config, location.pathname]);
+    // After a failed login the page is the callback itself; returning there would wait for a code forever
+    const returnTo = location.pathname === "/callback" ? "/" : location.pathname + location.search;
+    browser.assign(await startLogin(config, returnTo));
+  }, [config, location.pathname, location.search]);
 
   const logout = useCallback(() => {
     dispatch(loggedOut());

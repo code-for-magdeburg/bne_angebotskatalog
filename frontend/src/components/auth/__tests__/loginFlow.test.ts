@@ -41,7 +41,7 @@ describe('startLogin', () => {
     expect(pending().verifier).not.toBe(first.verifier);
   });
 
-  test.each(['//evil.example', 'https://evil.example', 'relative'])('returnTo %p becomes /', async (path) => {
+  test.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'relative'])('returnTo %p becomes /', async (path) => {
     await startLogin(authConfig(), path);
     expect(pending().returnTo).toBe('/');
   });

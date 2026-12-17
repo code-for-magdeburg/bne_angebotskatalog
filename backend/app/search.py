@@ -1,9 +1,9 @@
-"""Natural-language search over the catalogue (prototype.md D6).
+"""Natural-language search over the catalogue.
 
 `search(query, db)` is the seam for the LLM: the endpoint and its response
 shape stay when the keyword scorer below is replaced.
 
-The scorer ranks offers (prototype.md D11). It splits the query into words and
+The scorer ranks offers. It splits the query into words and
 drops stop words. Each word is a concept: the word plus its synonyms. An offer
 scores the share of concepts it matches in its own texts or in its
 institution's (substring match, so "schule" also hits "grundschule"). On equal

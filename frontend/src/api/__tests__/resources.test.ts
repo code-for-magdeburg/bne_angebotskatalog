@@ -26,17 +26,16 @@ const fetchMock = mockFetch();
 beforeEach(() => fetchMock.mockReset());
 
 const calledUrl = () => fetchMock.mock.calls[0][0];
+const PAGE = 'skip=0&limit=500';
 
 test.each([
-  ['getInstitutions()', () => getInstitutions(), '/api/institutions/', [institution()]],
-  ['getInstitutions(page)', () => getInstitutions({ skip: 100, limit: 50 }), '/api/institutions/?skip=100&limit=50', []],
+  ['getInstitutions()', () => getInstitutions(), `/api/institutions/?${PAGE}`, [institution()]],
   ['getInstitution(uuid(7))', () => getInstitution(uuid(7)), `/api/institutions/${uuid(7)}`, institution({ id: uuid(7) })],
-  ['getOffers()', () => getOffers(), '/api/offers/', [offer()]],
-  ['getOffers(page)', () => getOffers({ limit: 5 }), '/api/offers/?limit=5', []],
+  ['getOffers()', () => getOffers(), `/api/offers/?${PAGE}`, [offer()]],
   ['getOffer(uuid(3))', () => getOffer(uuid(3)), `/api/offers/${uuid(3)}`, offer({ id: uuid(3) })],
-  ['getOffers(institution)', () => getOffers({ institution_id: uuid(4) }), `/api/offers/?institution_id=${uuid(4)}`, []],
-  ['getAgents()', () => getAgents(), '/api/agents/', [agent()]],
-  ['getAgents(institution)', () => getAgents({ institution_id: uuid(4), limit: 5 }), `/api/agents/?institution_id=${uuid(4)}&limit=5`, []],
+  ['getOffers(institution)', () => getOffers({ institution_id: uuid(4) }), `/api/offers/?institution_id=${uuid(4)}&${PAGE}`, []],
+  ['getAgents()', () => getAgents(), `/api/agents/?${PAGE}`, [agent()]],
+  ['getAgents(institution)', () => getAgents({ institution_id: uuid(4) }), `/api/agents/?institution_id=${uuid(4)}&${PAGE}`, []],
   ['getAgent(uuid(2))', () => getAgent(uuid(2)), `/api/agents/${uuid(2)}`, agent({ id: uuid(2) })],
 ])('%s requests %s', async (_name, call, url, body) => {
   fetchMock.mockResolvedValue(jsonResponse(200, body));
@@ -45,7 +44,7 @@ test.each([
 });
 
 test('reads send no token unless given', async () => {
-  fetchMock.mockResolvedValue(jsonResponse(200, agent()));
+  fetchMock.mockResolvedValueOnce(jsonResponse(200, agent())).mockResolvedValueOnce(jsonResponse(200, [agent()]));
   await getAgent(uuid(1));
   await getAgents({}, 'tok');
   expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty('Authorization');

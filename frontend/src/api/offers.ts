@@ -1,11 +1,11 @@
 import type { Offer, OfferInput, OfferUpdate } from '../types';
-import { fileForm, queryString, request, type Pagination } from './request';
+import { fileForm, request, requestAll } from './request';
 
-export interface OfferFilter extends Pagination {
+export interface OfferFilter {
   institution_id?: string;
 }
 
-export const getOffers = (filter: OfferFilter = {}) => request<Offer[]>(`/offers/${queryString({ ...filter })}`);
+export const getOffers = (filter: OfferFilter = {}) => requestAll<Offer>('/offers/', { ...filter });
 
 export const getOffer = (id: string) => request<Offer>(`/offers/${id}`);
 

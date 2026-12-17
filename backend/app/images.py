@@ -1,6 +1,6 @@
 """Uploaded images (logos, offer images, agent photos), stored in the public folder.
 
-Each image belongs to one institution, offer or agent (prototype.md D3): the
+Each image belongs to one institution, offer or agent: the
 upload endpoints of those routers store the file, replace the URL in the row
 and delete the file it replaces.
 """
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 # Served under /public by app/main.py
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "public"))
 PUBLIC_PREFIX = "/public/"
-MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # matches client_max_body_size in nginx
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024  # client_max_body_size in nginx must be larger: it counts the multipart body
 
 
 def image_extension(data: bytes) -> str | None:

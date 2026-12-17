@@ -7,7 +7,7 @@ columns, the primary key, nullability, the type family, foreign keys, the
 `IN (...)` value lists of CHECK constraints and UNIQUE constraints. It also
 compares the rows the SQL inserts into the lookup tables with `LOOKUP_VALUES`.
 
-Known drift is pinned with `xfail(strict=True)` and listed in found_bugs.md.
+Known drift is pinned with `xfail(strict=True)`.
 When it is fixed, the test passes, `strict` turns that into a failure, and
 the marker has to be removed in the same change.
 

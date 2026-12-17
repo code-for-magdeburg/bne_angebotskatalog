@@ -1,4 +1,4 @@
-"""Address and link rows written nested in their owner (prototype.md D1).
+"""Address and link rows written nested in their owner.
 
 The owner's relationships use a delete-orphan cascade (`OWNED_ROW` in
 app/institutions.py): a row that is no longer assigned gets deleted.

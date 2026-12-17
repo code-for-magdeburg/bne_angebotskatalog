@@ -12,7 +12,7 @@ import {
   settingsTabs,
   type SettingsRole,
   type SettingsTabId,
-} from '../components/settings/settingsTabs';
+} from '../components/settings/tabs';
 import type { Session } from '../store/slices/authSlice';
 
 const TITLE = 'Verwaltung – BNE Angebotskatalog';

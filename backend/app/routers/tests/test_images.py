@@ -1,4 +1,4 @@
-"""Images of institutions, offers and agents (`app/images.py`, prototype.md D3).
+"""Images of institutions, offers and agents (`app/images.py`).
 
 Each entity has `PUT` (upload, replaces the previous file) and `DELETE` on
 `/{id}/logo` or `/{id}/image`. These tests run as `redaktion`; who may upload

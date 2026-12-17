@@ -1,7 +1,6 @@
 """/api/institutions endpoints (`app/routers/institution.py`).
 
-Address and link are written nested and belong to the institution
-(prototype.md D1).
+Address and link are written nested and belong to the institution.
 
 The write tests run as `redaktion`; who may write is covered by
 `test_permissions.py`.

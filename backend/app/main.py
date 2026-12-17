@@ -2,7 +2,9 @@
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .auth import authentik_settings, jwks_cache
@@ -35,6 +37,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Institution API", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """FastAPI's 422 without the rejected `input`: NaN or a lone surrogate in it can't be encoded and would be a 500."""
+    detail = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
 
 app.include_router(institution_router, prefix="/api")
 app.include_router(offers_router, prefix="/api")

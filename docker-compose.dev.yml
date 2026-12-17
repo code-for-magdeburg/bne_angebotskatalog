@@ -13,14 +13,14 @@ services:
     restart: unless-stopped
     # Don't expose ports to host - only accessible within the network
     environment:
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD must be set}
       # The entrypoint creates this database and user (GRANT ALL on it only)
       MARIADB_DATABASE: institutions
       MARIADB_USER: institutions
       MARIADB_PASSWORD: ${INSTITUTIONS_DB_PASSWORD:?INSTITUTIONS_DB_PASSWORD must be set}
     volumes:
       - db_data:/var/lib/mysql
-      - ./database:/docker-entrypoint-initdb.d
+      - ./database:/docker-entrypoint-initdb.d:ro
     networks:
       - backend-network
 
@@ -30,7 +30,10 @@ services:
       dockerfile: Dockerfile
     container_name: bne_backend
     restart: unless-stopped
+    # The image's user can't write to the bind-mounted upload folder, which belongs to the host user
+    user: root
     environment:
+      RELOAD: "true"
       DB_HOST: db
       DB_PORT: 3306
       INSTITUTIONS_DB_PASSWORD: ${INSTITUTIONS_DB_PASSWORD:?INSTITUTIONS_DB_PASSWORD must be set}

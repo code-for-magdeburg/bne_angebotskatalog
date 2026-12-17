@@ -1,8 +1,7 @@
 import type { Institution, InstitutionInput, InstitutionUpdate } from '../types';
-import { fileForm, queryString, request, type Pagination } from './request';
+import { fileForm, request, requestAll } from './request';
 
-export const getInstitutions = (pagination: Pagination = {}) =>
-  request<Institution[]>(`/institutions/${queryString({ ...pagination })}`);
+export const getInstitutions = () => requestAll<Institution>('/institutions/');
 
 export const getInstitution = (id: string) => request<Institution>(`/institutions/${id}`);
 

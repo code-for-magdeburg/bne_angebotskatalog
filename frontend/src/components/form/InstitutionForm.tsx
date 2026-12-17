@@ -92,7 +92,7 @@ export const InstitutionForm = ({ institution, session }: InstitutionFormProps) 
       navigate(`/institutions/${saved.id}/edit`, { state: { created: true } satisfies FormState });
       return;
     }
-    // Agents may not change the type (D5), so they don't send it
+    // Agents may not change the type, so they don't send it
     await updateInstitution(institution.id, redaktion ? { ...body, institution_type: type } : body, token);
     navigate(`/institutions/${institution.id}`);
   };

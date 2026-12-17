@@ -13,8 +13,9 @@ Reading the catalog needs no login. Changing it does: every write endpoint needs
 - The agent match is case-insensitive (emails are stored lower-cased). One login = one agent = one institution:
   `agent.email` is unique. Someone who represents two institutions needs two logins with two emails; the redaktion
   sets that up. An institution can have several agents.
-- If the token says `email_verified: false`, the email matches no agent. Make sure users can't set an arbitrary email
-  in Authentik (no self-service email change without verification), because the email decides the rights.
+- If the token has an `email_verified` other than `true`, the email matches no agent; a token without the claim is
+  trusted. Make sure users can't set an arbitrary email in Authentik (no self-service email change without
+  verification), because the email decides the rights.
 - Moving an offer to another institution needs the right to edit both.
 - Only `redaktion` creates and deletes institutions and agents.
 - Agent reads are public, but `phone` only goes to editors of the agent's institution: those endpoints take an
@@ -38,6 +39,10 @@ Endpoints and dependencies (`app/auth.py`):
    - Redirect URI: `https://<your host>/callback` (dev: `http://localhost:<PORT>/callback`)
    - Signing key: any RSA certificate (tokens must be **RS256**)
    - Scopes: the defaults `openid`, `email`, `profile` (the `profile` mapping emits the `groups` claim)
+   - **`email_verified`:** since 2025.10 Authentik's default `email` mapping sends `email_verified: false`, so no agent
+     can edit anything (the redaktion can). Replace it with a custom scope mapping that says `true` for users whose
+     email is verified, see
+     [Authentik's guide](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
    - **Access token validity:** there is no token refresh; the frontend logs out when the access token expires. The
      default of 5 minutes is too short for editing, so set e.g. `hours=8`.
 2. **Application:** *Applications → Create*, using that provider. Its **slug** is `AUTHENTIK_APPLICATION`.
@@ -99,11 +104,12 @@ without asking for the password.
 
 - it is signed with RS256 by a key of the application's JWKS;
 - `iss` is this application's issuer and `aud` contains `AUTHENTIK_CLIENT_ID`;
-- it hasn't expired (`exp`, `nbf`, `iat` are checked).
+- it has an `exp` and hasn't expired (`nbf` and `iat` are checked too, if present).
 
-The JWKS is fetched at startup (`lifespan`) and cached. An unknown key id (Authentik rotated its key) triggers one
-refetch, at most once per minute. If Authentik is unreachable, the backend still starts and logs a warning;
-requests that need a token get 503 until the keys can be fetched.
+The JWKS is fetched at startup (`lifespan`) and cached for an hour, so a key withdrawn in Authentik stops working
+within that time. An unknown key id (Authentik rotated its key) triggers one refetch, at most once per minute. If
+Authentik is unreachable, the backend still starts and logs a warning; requests that need a token get 503 until the
+keys can be fetched, also once the cached ones are an hour old.
 
 Error responses carry fixed messages (`Invalid token`, `Token expired`, `Login failed`, …). The details go to
 the backend log, never to the client.

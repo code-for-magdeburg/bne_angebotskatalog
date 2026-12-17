@@ -1,9 +1,9 @@
 """/api/agents endpoints (`app/routers/agents.py`).
 
 Reads are public; editors of the agent's institution also see the phone
-number (prototype.md D2). One login = one agent, so emails are unique and
-stored lower-cased (D9). Who may write is covered by `test_permissions.py`,
-except the D2 / D8 rules that depend on the data.
+number. One login = one agent, so emails are unique and stored lower-cased.
+Who may write is covered by `test_permissions.py`, except the rules that
+depend on the data (who sees the phone, who changes email and institution).
 """
 
 import pytest

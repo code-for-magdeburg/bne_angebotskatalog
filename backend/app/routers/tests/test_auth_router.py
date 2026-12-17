@@ -57,6 +57,7 @@ class TestTokenExchange:
             "expires_in": 300,
             "scope": "openid email profile",
         }
+        assert response.headers["cache-control"] == "no-store"
         assert fake_authentik.token_requests == [{
             "grant_type": "authorization_code",
             "client_id": AUTHENTIK_ENV["AUTHENTIK_CLIENT_ID"],
@@ -81,6 +82,15 @@ class TestTokenExchange:
 
         assert response.status_code == 502
         assert response.json() == {"detail": "Authentication service unavailable"}
+
+    async def test_unexpected_token_response_is_502_and_not_logged(self, client, fake_authentik, caplog):
+        fake_authentik.token_body = {"access_token": "secret-token"}
+
+        response = await client.post("/api/auth/token", json=EXCHANGE)
+
+        assert response.status_code == 502
+        assert response.json() == {"detail": "Authentication service unavailable"}
+        assert "secret-token" not in caplog.text
 
     @pytest.mark.usefixtures("authentik_env")
     async def test_code_verifier_is_required(self, client):

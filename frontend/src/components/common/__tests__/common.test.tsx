@@ -44,6 +44,7 @@ describe('errorText', () => {
     ['401', new ApiError(401, 'Unauthorized', 'Invalid token'), 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.'],
     ['another 403', new ApiError(403, 'Forbidden', "Requires the 'redaktion' group"), 'Dafür fehlt Ihnen die Berechtigung.'],
     ['422', new ApiError(422, 'Unprocessable', 'Field required'), 'Die Angaben sind ungültig: Field required'],
+    ['429 from nginx', new ApiError(429, 'Too Many Requests'), 'Zu viele Anfragen. Bitte kurz warten und noch einmal versuchen.'],
     ['5xx', new ApiError(500, 'Error', 'Internal server error'), 'Der Server hat einen Fehler gemeldet. Bitte später noch einmal versuchen.'],
     ['503 without detail', new ApiError(503, 'Unavailable'), 'Der Server hat einen Fehler gemeldet. Bitte später noch einmal versuchen.'],
     ['another 4xx', new ApiError(413, 'Too Large', 'Request too large'), 'Request too large'],

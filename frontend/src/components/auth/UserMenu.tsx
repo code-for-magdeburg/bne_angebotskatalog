@@ -2,7 +2,7 @@ import { IconBuildingCommunity, IconLogin2, IconLogout, IconSettings, IconUser }
 import { Link } from "react-router-dom";
 import { useAppSelector } from "../../hooks/redux";
 import { authSelector } from "../../store";
-import { settingsPath, settingsRole } from "../settings/settingsTabs";
+import { settingsPath, settingsRole } from "../settings/tabs";
 import { useAuth } from "./AuthContext";
 import { HeaderButton } from "./Styled";
 

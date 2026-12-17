@@ -9,7 +9,7 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:alpine
+FROM nginx:1.31.11-alpine
 
 RUN apk upgrade --no-cache
 

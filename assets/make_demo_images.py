@@ -1,4 +1,4 @@
-"""Draw the demo images in assets/images/ (prototype.md D1).
+"""Draw the demo images in assets/images/.
 
 Generic pictograms and flat scenes, no real logos or photos. Run from the
 repository root after changing them: `python assets/make_demo_images.py`

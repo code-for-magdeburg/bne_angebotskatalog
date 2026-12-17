@@ -33,6 +33,8 @@ REDAKTION_GROUP = "redaktion"
 JWT_ALGORITHMS = ["RS256"]
 # An unknown key id triggers a JWKS refetch (key rotation), at most this often
 JWKS_REFETCH_INTERVAL_SECONDS = 60
+# Older keys are fetched again, so a key withdrawn in Authentik stops working without a restart
+JWKS_MAX_AGE_SECONDS = 60 * 60
 
 
 @dataclass(frozen=True)
@@ -116,9 +118,9 @@ class JwksCache:
         self._fetched_at = 0.0
 
     async def get(self, settings: AuthentikSettings, *, refresh: bool = False) -> KeySet:
-        """The cached keys; `refresh` refetches unless the last fetch is too recent."""
-        recently_fetched = time.monotonic() - self._fetched_at < JWKS_REFETCH_INTERVAL_SECONDS
-        if self._keys is None or (refresh and not recently_fetched):
+        """The cached keys unless they are too old; `refresh` refetches unless the last fetch is too recent."""
+        max_age = JWKS_REFETCH_INTERVAL_SECONDS if refresh else JWKS_MAX_AGE_SECONDS
+        if self._keys is None or time.monotonic() - self._fetched_at >= max_age:
             async with http_client() as client:
                 response = await client.get(settings.jwks_url)
             response.raise_for_status()
@@ -154,6 +156,7 @@ async def validate_token(token: str, settings: AuthentikSettings) -> dict:
     claims_registry = jwt.JWTClaimsRegistry(
         iss={"essential": True, "value": settings.issuer},
         aud={"essential": True, "value": settings.client_id},
+        exp={"essential": True},
     )
     keys = await _signing_keys(settings)
     try:
@@ -208,12 +211,14 @@ async def get_current_user(
 async def current_agent(user: CurrentUser, db: AsyncSession) -> Agent | None:
     """The user's agent row, matched by email (stored lower-cased, so case-insensitive).
 
-    An email that Authentik explicitly marks as unverified matches nothing.
+    An email that Authentik doesn't mark as verified matches nothing; a token without the claim is trusted.
     """
-    if not user.email or user.email_verified is False:
+    if not user.email or user.email_verified not in (None, True):
         return None
-    result = await db.execute(select(Agent).where(Agent.email == user.email.strip().lower()))
-    return result.scalar_one_or_none()
+    email = user.email.strip().lower()
+    agent = (await db.execute(select(Agent).where(Agent.email == email))).scalar_one_or_none()
+    # MariaDB's collation also ignores accents: without this, "jörg@…" would log in as the agent "jorg@…"
+    return agent if agent is not None and agent.email.strip().lower() == email else None
 
 
 @dataclass(frozen=True)

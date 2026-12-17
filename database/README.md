@@ -1,8 +1,9 @@
 # Database
 
-MariaDB schema and seed data for the BNE-Angebotskatalog. Docker Compose mounts
-this directory at `/docker-entrypoint-initdb.d` of the `db` container, so the
-scripts run in name order — but only on an **empty** `db_data` volume.
+MariaDB schema and seed data for the BNE-Angebotskatalog. The dev stack mounts
+this directory at `/docker-entrypoint-initdb.d` of the `db` container, the prod
+stack only `30_institutions-init.sql`. The scripts run in name order — but only
+on an **empty** `db_data` volume.
 
 ## Image
 
@@ -24,7 +25,7 @@ the `db` service's environment in `docker-compose.yml`:
 
 The user gets `ALL` on `institutions` only. `MARIADB_ROOT_PASSWORD` sets the
 root password. Both variables come from the root `.env`; compose refuses to
-start without `INSTITUTIONS_DB_PASSWORD`.
+start without them.
 
 Vereinsverwaltung creates its three databases with a sourced `00_init.sh`
 instead. That pattern isn't used here: with one database the entrypoint
@@ -37,7 +38,7 @@ non-executable script and the init aborts with "Permission denied".
 | Script                     | Purpose |
 |----------------------------|---------|
 | `30_institutions-init.sql` | Sets the database to `utf8mb4`, creates the app tables. **The source of truth for the schema.** |
-| `40_institutions-seed.sql` | Mock data for development with fixed IDs (`INSERT IGNORE`). |
+| `40_institutions-seed.sql` | Mock data with fixed IDs (`INSERT IGNORE`), only loaded in dev. |
 
 The numbering follows Vereinsverwaltung: `00_` users and databases (unused
 here, see above), `30_` app schema, then data.
@@ -53,7 +54,7 @@ agent or offer; the API creates and deletes them together with their owner.
 
 Some institutions, offers and agents refer to demo images (`/public/demo-*.png`).
 The files are in `assets/images/`; `task dev:up` copies them into the upload
-folder (`task demo:images`, prod: `task demo:images:prod`). Rows without an image
+folder (`task demo:images`). Rows without an image
 show a placeholder.
 
 ## Schema
@@ -124,7 +125,7 @@ manual `ALTER` statements.
 
 Apply in order on a prod database created before the change.
 
-### Agent photo and unique agent email (prototype.md A1)
+### Agent photo and unique agent email
 
 ```sql
 UPDATE agent SET email = LOWER(TRIM(email));
