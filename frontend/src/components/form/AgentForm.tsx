@@ -2,6 +2,7 @@ import { IconBuildingCommunity, IconMail, IconPhone, IconUser } from '@tabler/ic
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createAgent, deleteAgent, deleteAgentImage, updateAgent, uploadAgentImage } from '../../api/agents';
+import { useDraft, useKeepDraft } from '../../hooks/useDraft';
 import { useSubmit } from '../../hooks/useSubmit';
 import type { Session } from '../../store/slices/authSlice';
 import type { Agent, AgentPublic, Institution } from '../../types';
@@ -15,7 +16,7 @@ import type { FormState } from './formState';
 import { ImageUpload } from './ImageUpload';
 import { LinkFields } from './LinkFields';
 import { WithIcon } from './WithIcon';
-import { hasErrors, linkInput, linkValues, optionalText, REQUIRED, validateLink, type Errors } from './values';
+import { hasErrors, linkInput, linkValues, optionalText, REQUIRED, validateLink, type Errors, type LinkValues } from './values';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +26,14 @@ const PHOTO_FALLBACK = <IconUser size={40} stroke={1.5} />;
 
 // The name, like the card's heading
 const NAME_INPUT = 'h-10 rounded-md px-3 py-1 text-base font-semibold';
+
+const agentValues = (agent: Agent | AgentPublic | null, institutionId: string) => ({
+  first_name: agent?.first_name ?? '',
+  last_name: agent?.last_name ?? '',
+  email: agent?.email ?? '',
+  phone: (agent && 'phone' in agent ? agent.phone : null) ?? '',
+  institution_id: institutionId,
+});
 
 interface AgentFormProps {
   /** null creates a new agent. */
@@ -46,14 +55,10 @@ export const AgentForm = ({ agent, institutionId, institutions, session, savedTo
   const { token, user } = session;
   const redaktion = isRedaktion(user);
 
-  const [values, setValues] = useState({
-    first_name: agent?.first_name ?? '',
-    last_name: agent?.last_name ?? '',
-    email: agent?.email ?? '',
-    phone: (agent && 'phone' in agent ? agent.phone : null) ?? '',
-    institution_id: institutionId,
-  });
-  const [link, setLink] = useState(linkValues(agent?.link ?? null));
+  const draft = useDraft<{ values: ReturnType<typeof agentValues>; link: LinkValues }>(user);
+  const [values, setValues] = useState(draft?.values ?? agentValues(agent, institutionId));
+  const [link, setLink] = useState(draft?.link ?? linkValues(agent?.link ?? null));
+  useKeepDraft(user, { values, link }, draft !== null);
   const [imageUrl, setImageUrl] = useState(agent?.image_url ?? null);
   const { attempted, saving, error, submit } = useSubmit();
 
@@ -94,7 +99,7 @@ export const AgentForm = ({ agent, institutionId, institutions, session, savedTo
   const institutionOptions = institutions.map((institution) => ({ value: institution.id, label: institution.name }));
   return (
     <form noValidate onSubmit={onSubmit}>
-      <FormNotices created="Die Ansprechperson ist angelegt. Jetzt können Sie ein Foto hochladen." />
+      <FormNotices created="Die Ansprechperson ist angelegt. Jetzt können Sie ein Foto hochladen." restored={draft !== null} />
       <div className="flex flex-col gap-4 rounded-lg border border-[var(--border)] p-4 sm:flex-row sm:items-start">
         {agent ? (
           <ImageUpload

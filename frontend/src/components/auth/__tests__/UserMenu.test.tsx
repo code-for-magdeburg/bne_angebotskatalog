@@ -36,6 +36,7 @@ test('a login button when logged out', async () => {
 
 test('"Verwaltung" and a logout button when logged in, without the user\'s name', async () => {
   getAuthConfigMock.mockResolvedValue(authConfig());
+  jest.spyOn(browser, 'assign').mockImplementation(() => {});
   const { store } = renderMenu(session({ user: me({ email: 'anna@example.org', username: 'anna', is_redaktion: true }) }));
 
   expect(await screen.findByRole('link', { name: 'Verwaltung' })).toHaveAttribute('href', '/settings');

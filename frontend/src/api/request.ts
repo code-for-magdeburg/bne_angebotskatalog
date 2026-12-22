@@ -35,6 +35,23 @@ const readDetail = async (response: Response): Promise<string | undefined> => {
 const authHeader = (authToken?: string): Record<string, string> =>
   authToken ? { Authorization: `Bearer ${authToken}` } : {};
 
+interface ApiListener {
+  /** The backend refused this token (401). */
+  onUnauthorized: (authToken: string) => void;
+  /** A logged-in user changed something. */
+  onWrite: () => void;
+}
+
+const listeners = new Set<ApiListener>();
+
+/** Follow what the calls mean for the rest of the app (see store/index.ts); returns the unsubscribe function. */
+export const subscribeApi = (listener: ApiListener) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
 /** JSON bodies get a JSON content type; for `FormData` the browser sets the multipart one. */
 const contentTypeHeader = (body: RequestInit['body']): Record<string, string> =>
   body instanceof FormData ? {} : { 'Content-Type': 'application/json' };
@@ -50,8 +67,11 @@ export async function request<T>(path: string, init?: RequestInit, authToken?: s
     },
   });
   if (!response.ok) {
+    if (response.status === 401 && authToken) listeners.forEach((listener) => listener.onUnauthorized(authToken));
     throw new ApiError(response.status, response.statusText, await readDetail(response));
   }
+  // The search is a POST too, but sends no token
+  if (authToken && init?.method && init.method !== 'GET') listeners.forEach((listener) => listener.onWrite());
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

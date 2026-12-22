@@ -6,6 +6,8 @@ export interface AuthConfig {
   authorize_url: string | null;
   client_id: string | null;
   redirect_uri: string | null;
+  /** Authentik's end-session endpoint. */
+  logout_url: string | null;
 }
 
 export interface TokenResponse {

@@ -42,6 +42,7 @@ profile, and the redaktion manages everything.
 ├── docker-compose.dev.yml  # dev: db, backend, nginx; Vite runs on the host
 ├── taskfile.yml            # dev:up, dev:down, demo:images, test, test:cov, fe:*
 ├── .env.example            # template for the root .env
+├── .github/workflows/      # CI: tests, lint, build, Trivy
 ├── AGENTS.md               # notes for coding agents (commands, gotchas)
 └── .opencode/agents/       # agent prompts (develop, plan, schema guard, tests)
 ```
@@ -87,7 +88,8 @@ uploads: they live in `frontend/public/sdg/` and are served by Vite (dev) or the
 Without Task: `cp assets/images/*.png backend/public/` and the two commands from the comment above. `task dev:up` also runs `npm ci` when
 `frontend/package-lock.json` changed or `node_modules` is missing.
 
-Dev and prod use the same container names (`bne_*`) and the same DB volume, so run one at a time.
+Dev is a compose project of its own (`bne_angebotskatalog_dev`, containers `bne_dev_*`) with its own DB volume, so
+nothing done to it touches prod data. Both publish `${PORT}`; to run them side by side, give them different ones.
 
 ## Configuration
 
@@ -158,6 +160,10 @@ The DB has no host port. `/health` is only reachable inside the compose network.
 - The backend tests need a venv once: `cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
   They run on SQLite and need no running services (`backend/README-Tests.md`).
 - Run `npm ci` in `frontend/` on the machine that runs the commands: `node_modules` holds platform-specific binaries.
+- **CI** (`.github/workflows/ci.yml`) runs the tests, lint and build on every push, and [Trivy](https://trivy.dev) on
+  the repository and the four images, also weekly. It fails on HIGH and CRITICAL findings (in images only if there is a
+  fix). To scan the dependencies locally:
+  `docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --scanners vuln --severity HIGH,CRITICAL /src`.
 - **Schema changes:** edit `database/30_institutions-init.sql` and `backend/app/institutions.py` together.
   `test_column_types.py` fails on drift. There are no migrations: reset the dev DB (below) and change prod by hand.
 - **API changes:** keep `backend/app/models.py`, `frontend/src/types/` and `frontend/src/api/` in sync.
@@ -168,11 +174,14 @@ The DB has no host port. `/health` is only reachable inside the compose network.
 docker compose ps
 docker compose logs -f backend                      # or db, nginx, frontend
 docker exec bne_db sh -c 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" institutions' > backup.sql
-docker compose -f docker-compose.dev.yml down -v    # reset the dev DB (deletes its data)
+docker compose -f docker-compose.dev.yml down -v    # reset the dev DB (deletes its data, never prod's)
 ```
 
+`docker compose down -v` without `-f` deletes the prod DB and uploads.
+
 Updating prod: `git pull && docker compose up -d --build`. Uploaded images live in the `uploads` volume; back it up
-together with the DB.
+together with the DB. The services start in order, each once the one before is healthy; `docker compose ps` shows the
+state.
 
 A new prod DB starts empty: only the dev stack loads the demo data (`database/40_institutions-seed.sql`). The redaktion
 creates the first institutions, so the login has to be configured. Don't reuse a dev DB volume for prod.
@@ -189,5 +198,7 @@ creates the first institutions, so the login has to be configured. Don't reuse a
 | Vite fails with a missing native binary (rollup, lightningcss) | `node_modules` was installed on another platform: `rm -rf node_modules && npm ci`. |
 | No login button                                             | `AUTHENTIK_*` not (completely) set; `GET /api/auth/config` says `enabled: false`. |
 | Write requests answer 503 `Authentication service unavailable` | The backend can't reach Authentik's JWKS; check `AUTHENTIK_ISSUER` and the backend log. |
-| Logged out after a few minutes                              | Raise the access token validity of the Authentik provider (no token refresh). |
+| Logged out after a few minutes                              | Raise the access token validity of the Authentik provider (no token refresh). Form input comes back after the new login. |
+| "Anmelden" after "Abmelden" asks for no password            | The Authentik provider uses the wrong invalidation flow: see `backend/README-OAuth2-OIDC.md`. |
+| `docker compose up` stops with `dependency failed to start` | That service isn't healthy; check `docker compose logs <service>`.         |
 | Schema change has no effect                                 | Init scripts only run on an empty volume: `docker compose -f docker-compose.dev.yml down -v`. |

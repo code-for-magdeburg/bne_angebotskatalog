@@ -26,7 +26,7 @@ interface RequireAuthProps {
  * once without a session before the start page replaces it.
  */
 export const RequireAuth = ({ allowed, children }: RequireAuthProps) => {
-  const { config, session } = useAppSelector(authSelector);
+  const { config, session, expired } = useAppSelector(authSelector);
   const { login } = useAuth();
   const [loginError, setLoginError] = useState<string | null>(null);
   // StrictMode runs effects twice; a second login would overwrite the first one's state
@@ -50,6 +50,12 @@ export const RequireAuth = ({ allowed, children }: RequireAuthProps) => {
     return (
       <Page title="Abgemeldet – BNE Angebotskatalog">
         <p className="mb-4">Sie sind nicht mehr angemeldet.</p>
+        {expired && (
+          <p className="mb-4">
+            Ihre Anmeldung ist abgelaufen. Nicht gespeicherte Eingaben in einem Formular sind nach der erneuten Anmeldung
+            wieder da, solange Sie diesen Tab nicht schließen.
+          </p>
+        )}
         <button type="button" onClick={() => void login()} className="rounded-md border border-[var(--border)] px-4 py-2">
           Erneut anmelden
         </button>

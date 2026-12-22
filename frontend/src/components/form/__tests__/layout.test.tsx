@@ -21,10 +21,10 @@ describe('formState', () => {
 });
 
 describe('FormNotices', () => {
-  const renderWith = (state: unknown) =>
+  const renderWith = (state: unknown, restored = false) =>
     render(
       <MemoryRouter initialEntries={[{ pathname: '/', state }]}>
-        <FormNotices created="Angelegt." />
+        <FormNotices created="Angelegt." restored={restored} />
       </MemoryRouter>,
     );
 
@@ -41,6 +41,11 @@ describe('FormNotices', () => {
   test('confirms saved changes', () => {
     renderWith({ saved: true });
     expect(screen.getByRole('status')).toHaveTextContent('Die Änderungen sind gespeichert.');
+  });
+
+  test('says that restored input is not saved yet', () => {
+    renderWith(null, true);
+    expect(screen.getByRole('status')).toHaveTextContent(/wieder da\. Sie sind noch nicht gespeichert\./);
   });
 });
 

@@ -9,7 +9,8 @@ on an **empty** `db_data` volume.
 
 `Dockerfile` builds the `db` image from `mariadb:13.1.2`: it installs the
 current Ubuntu updates and replaces `gosu` with one built from source with the
-current Go (the upstream binary's old Go stdlib fills Trivy reports). Remaining
+current Go (the upstream binary's old Go stdlib fills Trivy reports). For the
+same reason it removes Ubuntu's `pebble`, which MariaDB doesn't use. Remaining
 OS findings with status `affected` have no Ubuntu fix yet; rebuild with
 `docker compose build --pull --no-cache db` to pick up new ones. The entrypoint
 skips the `Dockerfile` in the init folder ("ignoring").
@@ -117,9 +118,10 @@ Drop the volume; the next start runs all scripts again:
 docker compose -f docker-compose.dev.yml down -v
 ```
 
-The prod stack (`docker-compose.yml`) uses the same volume name; never run
-`down -v` there unless you mean to delete the data. Prod schema changes are
-manual `ALTER` statements.
+The dev stack is a compose project of its own, so this never touches the prod
+volume. `docker compose down -v` without `-f` is the prod stack: never run it
+unless you mean to delete the data. Prod schema changes are manual `ALTER`
+statements.
 
 ## Prod schema changes
 

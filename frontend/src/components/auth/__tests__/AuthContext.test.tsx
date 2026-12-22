@@ -5,7 +5,8 @@ import { AuthProvider, useAuth } from '../AuthContext';
 import { browser } from '../loginFlow';
 import { getAuthConfig } from '../../../api/auth';
 import { makeStore } from '../../../store';
-import { authConfig, session } from '../../../test/utils';
+import { saveDraft } from '../../../store/draft';
+import { authConfig, me, session } from '../../../test/utils';
 
 jest.mock('../../../api/auth');
 
@@ -84,15 +85,23 @@ test('login does nothing before the config is loaded', async () => {
   expect(assign).not.toHaveBeenCalled();
 });
 
-test('logout clears the session and goes to the start page', async () => {
-  getAuthConfigMock.mockResolvedValue(authConfig());
+test.each([
+  ['ends the Authentik session too', authConfig(), [[authConfig().logout_url]]],
+  ['stays in the app without an end-session URL', authConfig({ logout_url: null }), []],
+])('logout clears the session and goes to the start page; it %s', async (_name, config, redirects) => {
+  getAuthConfigMock.mockResolvedValue(config);
+  const assign = jest.spyOn(browser, 'assign').mockImplementation(() => {});
+  saveDraft('/offers', me(), { name: 'x' });
   const store = renderProvider({ session: session() });
   await waitFor(() => expect(store.getState().auth.config).not.toBeNull());
 
   fireEvent.click(screen.getByText('logout'));
 
   expect(store.getState().auth.session).toBeNull();
+  expect(store.getState().auth.expired).toBeUndefined();
   expect(screen.getByText('start')).toBeInTheDocument();
+  expect(assign.mock.calls).toEqual(redirects);
+  expect(sessionStorage.getItem('bne.draft')).toBeNull();
 });
 
 test('an already expired session is dropped at once', async () => {
@@ -114,6 +123,7 @@ test('the session ends when the token expires', async () => {
 
   act(() => jest.advanceTimersByTime(1));
   expect(store.getState().auth.session).toBeNull();
+  expect(store.getState().auth.expired).toBe(true);
 });
 
 test('useAuth outside the provider throws', () => {

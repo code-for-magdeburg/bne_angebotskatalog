@@ -50,11 +50,12 @@ class AuthConfig(BaseModel):
     authorize_url: Optional[str] = None
     client_id: Optional[str] = None
     redirect_uri: Optional[str] = None
+    logout_url: Optional[str] = None
 
 
 @router.get("/config", response_model=AuthConfig)
 async def config():
-    """The public part of the Authentik settings, for the frontend's login link.
+    """The public part of the Authentik settings, for the frontend's login and logout links.
 
     Serving it from here keeps the frontend free of build-time settings, and
     the redirect URI identical to the one the token exchange sends.
@@ -67,6 +68,7 @@ async def config():
         authorize_url=settings.authorize_url,
         client_id=settings.client_id,
         redirect_uri=settings.redirect_uri,
+        logout_url=settings.logout_url,
     )
 
 

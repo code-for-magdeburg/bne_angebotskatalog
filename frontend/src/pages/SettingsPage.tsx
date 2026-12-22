@@ -21,7 +21,7 @@ const TITLE = 'Verwaltung – BNE Angebotskatalog';
 const tabContent = (tab: SettingsTabId, role: SettingsRole, session: Session) => {
   if (role.kind === 'redaktion') {
     if (tab === 'offers') return <OffersTab />;
-    if (tab === 'agents') return <AgentsTab token={session.token} />;
+    if (tab === 'agents') return <AgentsTab />;
     return <InstitutionsTab />;
   }
   return <AgentFormLoader key={role.agentId} agentId={role.agentId} session={session} savedTo={settingsPath('profile')} />;

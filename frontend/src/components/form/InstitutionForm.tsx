@@ -5,6 +5,7 @@ import { getAgents } from '../../api/agents';
 import { createInstitution, deleteInstitutionLogo, updateInstitution, uploadInstitutionLogo } from '../../api/institutions';
 import { getOffers } from '../../api/offers';
 import { useAsync } from '../../hooks/useAsync';
+import { useDraft, useKeepDraft } from '../../hooks/useDraft';
 import { useSubmit } from '../../hooks/useSubmit';
 import type { Session } from '../../store/slices/authSlice';
 import { INSTITUTION_TYPE_LABELS, INSTITUTION_TYPES, isInstitutionType, type Institution } from '../../types';
@@ -28,7 +29,9 @@ import {
   REQUIRED,
   validateAddress,
   validateLink,
+  type AddressValues,
   type Errors,
+  type LinkValues,
 } from './values';
 
 const TYPE_OPTIONS = INSTITUTION_TYPES.map((type) => ({ value: type, label: INSTITUTION_TYPE_LABELS[type] })).sort(
@@ -38,6 +41,18 @@ const TYPE_OPTIONS = INSTITUTION_TYPES.map((type) => ({ value: type, label: INST
 type FieldErrors = Errors<'institution_type' | 'name' | 'description'>;
 
 const LOGO_FALLBACK = <IconBuildingCommunity size={48} stroke={1.25} />;
+
+const institutionValues = (institution: Institution | null) => ({
+  institution_type: institution?.institution_type ?? '',
+  name: institution?.name ?? '',
+  description: institution?.description ?? '',
+});
+
+interface InstitutionDraft {
+  values: ReturnType<typeof institutionValues>;
+  address: AddressValues;
+  link: LinkValues;
+}
 
 interface InstitutionFormProps {
   /** null creates a new one. */
@@ -51,13 +66,11 @@ export const InstitutionForm = ({ institution, session }: InstitutionFormProps) 
   const { token, user } = session;
   const redaktion = isRedaktion(user);
 
-  const [values, setValues] = useState({
-    institution_type: institution?.institution_type ?? '',
-    name: institution?.name ?? '',
-    description: institution?.description ?? '',
-  });
-  const [address, setAddress] = useState(addressValues(institution?.address ?? null));
-  const [link, setLink] = useState(linkValues(institution?.link ?? null));
+  const draft = useDraft<InstitutionDraft>(user);
+  const [values, setValues] = useState(draft?.values ?? institutionValues(institution));
+  const [address, setAddress] = useState(draft?.address ?? addressValues(institution?.address ?? null));
+  const [link, setLink] = useState(draft?.link ?? linkValues(institution?.link ?? null));
+  useKeepDraft(user, { values, address, link } satisfies InstitutionDraft, draft !== null);
   const [logoUrl, setLogoUrl] = useState(institution?.logo_url ?? null);
   const { attempted, saving, error, submit } = useSubmit();
 
@@ -104,7 +117,7 @@ export const InstitutionForm = ({ institution, session }: InstitutionFormProps) 
 
   return (
     <form noValidate onSubmit={onSubmit}>
-      <FormNotices created="Die Institution ist angelegt. Jetzt können Sie ein Logo hochladen." />
+      <FormNotices created="Die Institution ist angelegt. Jetzt können Sie ein Logo hochladen." restored={draft !== null} />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {institution && redaktion ? (
           <ImageUpload

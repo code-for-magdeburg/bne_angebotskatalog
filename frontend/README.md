@@ -18,9 +18,9 @@ frontend/
 │   ├── api/          # request.ts (fetch wrapper, ApiError) + one module per resource
 │   ├── assets/       # imported by components (bundled)
 │   ├── components/   # <feature>/Component.tsx (+ Styled.ts), __tests__/
-│   ├── hooks/        # useAppDispatch / useAppSelector, useCatalog (all institutions + offers), useAsync (load on a page), useDelete, useSubmit
+│   ├── hooks/        # useAppDispatch / useAppSelector, useCatalog (the full lists), useAsync (load on a page), useDelete, useSubmit, useDraft
 │   ├── pages/        # one component per route (see Pages)
-│   ├── store/        # makeStore(), slices/
+│   ├── store/        # makeStore(), slices/, what is kept in sessionStorage (login, form draft) and localStorage (lists)
 │   ├── test/         # renderWithProviders, fetch mocks, fixtures
 │   ├── types/        # models.ts (API responses), enums.ts (SQL lookup tables), labels.ts (German labels)
 │   ├── utils/        # format.ts (offer texts), permissions.ts (which edit buttons to show), routeId.ts, pkce.ts
@@ -57,6 +57,10 @@ the frontend uses relative URLs only and has no API base-URL setting.
 
 The backend sends lists in pages of at most 500 rows. `requestAll()` fetches all of them; `getInstitutions()`,
 `getOffers()` and `getAgents()` use it.
+
+The full lists of institutions, offers and agents (search, "Stöbern", `/settings`) are kept in Redux and `localStorage`
+for 5 minutes, so switching pages or tabs doesn't fetch them again. Saving or deleting anything drops them. Changes by
+other people show up after at most 5 minutes, when a page opens. The stored agents have no phone numbers.
 
 `src/types/models.ts` mirrors the backend's `*Out` schemas in `backend/app/models.py`; `src/types/enums.ts` mirrors the
 lookup tables in `database/30_institutions-init.sql`. Change them together.
@@ -96,7 +100,9 @@ and institution, everyone else "Verwaltung".
 Login is only needed for editing; see `backend/README-OAuth2-OIDC.md` for the whole flow.
 
 - `components/auth/AuthContext.tsx`: `AuthProvider` (in `App.tsx`) loads `GET /api/auth/config`, and `useAuth()`
-  offers `login()` / `logout()`. The provider logs out when the access token expires.
+  offers `login()` / `logout()`. The provider ends the session when the access token expires; `store/index.ts` does when
+  the API answers 401. `logout()` also ends the Authentik session.
+- `hooks/useDraft.ts` keeps a form's input when the session ends by itself, and gives it back after the new login.
 - `components/auth/loginFlow.ts` handles the redirect to Authentik (`state` + PKCE) and the code exchange.
   `components/auth/Callback.tsx` is the `/callback` route.
 - `components/auth/UserMenu.tsx` is the header's Anmelden / Abmelden. It shows nothing when the backend has no

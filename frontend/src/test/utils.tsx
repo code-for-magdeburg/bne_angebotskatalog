@@ -153,6 +153,7 @@ export const authConfig = (overrides: Partial<AuthConfig> = {}): AuthConfig => (
   authorize_url: 'https://auth.example.org/application/o/authorize/',
   client_id: 'bne-client',
   redirect_uri: 'http://localhost/callback',
+  logout_url: 'https://auth.example.org/application/o/bne/end-session/',
   ...overrides,
 });
 

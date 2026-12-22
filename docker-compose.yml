@@ -1,3 +1,6 @@
+# Prod stack. The fixed name keeps its volumes the same, whatever the checkout's folder is called
+name: bne_angebotskatalog
+
 networks:
   backend-network:
     driver: bridge
@@ -22,6 +25,14 @@ services:
       - ./database/30_institutions-init.sql:/docker-entrypoint-initdb.d/30_institutions-init.sql:ro
     networks:
       - backend-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # The first start creates the database
+      start_period: 2m
+      start_interval: 2s
 
   backend:
     build:
@@ -47,7 +58,15 @@ services:
     networks:
       - backend-network
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 1m
+      start_interval: 2s
 
   frontend:
     build:
@@ -57,6 +76,13 @@ services:
     restart: unless-stopped
     networks:
       - backend-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
 
   nginx:
     build:
@@ -71,8 +97,17 @@ services:
     networks:
       - backend-network
     depends_on:
-      - backend
-      - frontend
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
 
 volumes:
   db_data:

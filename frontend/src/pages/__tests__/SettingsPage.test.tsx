@@ -1,10 +1,11 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { SettingsPage } from '../SettingsPage';
 import { getAgent, getAgents, updateAgent } from '../../api/agents';
 import { getAuthConfig } from '../../api/auth';
 import { getInstitutions } from '../../api/institutions';
 import { getOffers } from '../../api/offers';
 import { ApiError } from '../../api/request';
+import { catalogChanged } from '../../store/slices/listSlice';
 import { agent, authConfig, currentLocation, institution, me, offer, renderRoutes, uuid } from '../../test/utils';
 
 jest.mock('../../api/auth');
@@ -71,6 +72,36 @@ describe('tabs', () => {
     expect(tabs().queryByRole('link', { name: 'Neue Institution' })).not.toBeInTheDocument();
     expect(await screen.findByRole('list', { name: 'Angebote' })).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Institutionen' })).not.toBeInTheDocument();
+  });
+
+  test('switching between the tabs fetches every list only once', async () => {
+    await open('/settings/institutions');
+    await screen.findByRole('list', { name: 'Institutionen' });
+    for (const [tab, content] of [
+      ['Angebote', 'Noch keine Angebote.'],
+      ['Ansprechpersonen', 'Noch keine Ansprechpersonen.'],
+      ['Angebote', 'Noch keine Angebote.'],
+    ]) {
+      fireEvent.click(tabs().getByRole('link', { name: tab }));
+      expect(await screen.findByText(content)).toBeInTheDocument();
+    }
+    fireEvent.click(tabs().getByRole('link', { name: 'Institutionen' }));
+    expect(screen.getByRole('list', { name: 'Institutionen' })).toBeInTheDocument();
+
+    expect(getInstitutions).toHaveBeenCalledTimes(1);
+    expect(getOffers).toHaveBeenCalledTimes(1);
+    expect(getAgents).toHaveBeenCalledTimes(1);
+  });
+
+  test('a change while a tab is open fetches its list again', async () => {
+    const { store } = await open('/settings/institutions');
+    await screen.findByRole('list', { name: 'Institutionen' });
+    jest.mocked(getInstitutions).mockResolvedValue([institution({ name: 'Neuer Verein' })]);
+
+    act(() => void store.dispatch(catalogChanged()));
+
+    expect(await screen.findByRole('link', { name: 'Neuer Verein' })).toBeInTheDocument();
+    expect(getInstitutions).toHaveBeenCalledTimes(2);
   });
 
   test.each([
@@ -164,7 +195,8 @@ describe('redaktion', () => {
     ]);
     await open('/settings/agents');
     const rows = within(await screen.findByRole('list', { name: 'Ansprechpersonen' })).getAllByRole('listitem');
-    expect(getAgents).toHaveBeenCalledWith({}, 'access-token');
+    // No token: the list is kept in localStorage, so it must not hold phone numbers
+    expect(getAgents).toHaveBeenCalledWith();
     expect(rows.map((row) => row.textContent)).toEqual([
       'Anna Beispiel (anna@example.org)UmweltvereinBearbeiten',
       'Ben Muster (ben@example.org)Unbekannte InstitutionBearbeiten',

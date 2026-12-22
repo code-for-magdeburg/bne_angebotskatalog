@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { errorText } from '../components/common/errorText';
+import { clearDraft } from '../store/draft';
 
 /**
  * State of a form's submit: whether the user tried (show field errors from then on),
@@ -21,6 +22,8 @@ export const useSubmit = () => {
     setState({ attempted: true, saving: true, error: null });
     try {
       await save();
+      // The session may have expired while this was saving, which kept the input as a draft
+      clearDraft();
     } catch (error) {
       setState({ attempted: true, saving: false, error: errorText(error) });
     }

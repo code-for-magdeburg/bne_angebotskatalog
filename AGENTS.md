@@ -1,7 +1,8 @@
 # AGENTS.md
 
 BNE offer catalogue: FastAPI backend (`backend/app`), React 19 + Vite + TS frontend (`frontend/src`), MariaDB
-(`database/`), nginx (`nginx/conf`). No CI, no pre-commit hooks: run the checks below yourself.
+(`database/`), nginx (`nginx/conf`). CI (`.github/workflows/ci.yml`) runs the checks below and Trivy on every push;
+there are no pre-commit hooks, so run them yourself first. Pin actions to a commit SHA.
 
 ## Commands
 
@@ -21,7 +22,8 @@ Frontend (from `frontend/`, after `npm ci` on the machine that runs it):
 
 Dev stack: `task dev:up` (= `docker compose -f docker-compose.dev.yml up -d --build`, then Vite on the host with
 `--host 0.0.0.0`). nginx on `${PORT}` proxies `/` to `host.docker.internal:5173`. Prod: `docker compose up -d --build`.
-Dev and prod share container names (`bne_*`) and the DB volume.
+Dev is its own compose project (`bne_angebotskatalog_dev`, containers `bne_dev_*`, own DB volume); prod's containers are
+`bne_*`.
 
 ## Backend gotchas
 
@@ -94,9 +96,12 @@ Dev and prod share container names (`bne_*`) and the DB volume.
   in `utils/format.ts`.
 - `request()` answers `undefined` for 204 and leaves the content type to the browser for `FormData` (image uploads).
 - Pages load single rows with `hooks/useAsync.ts` (memoize the loader with `useCallback`/`useMemo`; a new loader
-  starts a new call). The Redux slices (`createListSlice`) hold only the full institution and offer lists; pages read
-  them with `hooks/useCatalog.ts`. The list functions in `src/api/` use `requestAll()`, because the backend caps
+  starts a new call). The Redux slices (`createListSlice`) hold only the full institution, offer and agent lists; pages
+  read them with `hooks/useCatalog.ts`. The list functions in `src/api/` use `requestAll()`, because the backend caps
   `limit` at 500.
+- The lists are cached for 5 minutes, also in `localStorage` (`store/localStorage.ts`): public data only, so the agents
+  are fetched without the token. Raise `VERSION` there when the API's rows change their shape. Every successful write
+  with a token drops them: `request()` tells `store/index.ts` (`subscribeApi`), which also ends the session on a 401.
 - Edit buttons follow `utils/permissions.ts` (`isRedaktion`, `canEditInstitution`, `canEditAgent`); the backend
   still checks every write. Deletes use `components/form/DeleteButton.tsx` (`ConfirmDialog` + `hooks/useDelete.ts`).
 - Pages behind the login wrap their content in `RequireAuth` (`allowed(me)`, children may be a function of the
@@ -111,6 +116,9 @@ Dev and prod share container names (`bne_*`) and the DB volume.
   (`store/sessionStorage.ts`).
 - Login: `components/auth/` (`AuthProvider` in `App.tsx`, `loginFlow.ts` with state + PKCE, `Callback` on
   `/callback`, `UserMenu` in the header). The redirect goes through `browser.assign` so tests can spy on it.
+  `loggedOut` is "Abmelden" (also redirects to Authentik's end-session URL), `sessionExpired` an expired or refused token.
+- Forms keep their input across an expired session: `useDraft` + `useKeepDraft` (`hooks/useDraft.ts`), stored per page
+  and user in `sessionStorage`. A new form needs both, and passes `restored` to `FormNotices`.
 - Tests:
   - They go in `__tests__/` next to the source. Query by role or label. Use `fireEvent`: `@testing-library/user-event`
     isn't installed.

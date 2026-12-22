@@ -74,7 +74,7 @@ docker run --rm --add-host backend:127.0.0.1 --add-host frontend:127.0.0.1 \
   --add-host host.docker.internal:host-gateway \
   -v "$PWD/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro" bne_angebotskatalog-nginx nginx -t
 
-# in the running stack
+# in the running stack (dev: bne_dev_nginx)
 docker exec bne_nginx nginx -t
 docker exec bne_nginx nginx -s reload
 docker logs bne_nginx

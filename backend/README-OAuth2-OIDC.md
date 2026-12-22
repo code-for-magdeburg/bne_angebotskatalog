@@ -44,7 +44,10 @@ Endpoints and dependencies (`app/auth.py`):
      email is verified, see
      [Authentik's guide](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/verify-email-address/).
    - **Access token validity:** there is no token refresh; the frontend logs out when the access token expires. The
-     default of 5 minutes is too short for editing, so set e.g. `hours=8`.
+     default of 5 minutes is too short for editing, so set e.g. `hours=8`. Form input survives an expired session.
+   - **Invalidation flow** (*Advanced flow settings*): `default-invalidation-flow`. New providers come with
+     `default-provider-invalidation-flow`, which leaves the Authentik session open: on a shared computer the next
+     **Anmelden** would log in as the same person without a password.
 2. **Application:** *Applications → Create*, using that provider. Its **slug** is `AUTHENTIK_APPLICATION`.
 3. **Group:** *Directory → Groups → Create* `redaktion` and add the editors.
    Agents need no group, only an `agent` row with their Authentik email.
@@ -66,10 +69,11 @@ All five must be set, or login is off. The backend derives:
 - keys: `<issuer>jwks/`
 - authorize: `AUTHENTIK_PUBLIC_ISSUER` (or `AUTHENTIK_ISSUER`) + `authorize/`
 - token: `AUTHENTIK_ISSUER` + `token/`
+- logout: `AUTHENTIK_PUBLIC_ISSUER` (or `AUTHENTIK_ISSUER`) + slug + `/end-session/`
 
-`AUTHENTIK_ISSUER` is the URL the **backend** uses (JWKS, token exchange, `iss` check). The authorize URL is opened
-by the **browser**; if the browser reaches Authentik under another host, set `AUTHENTIK_PUBLIC_ISSUER`. Typical in
-dev, with Authentik in a container on port 9000:
+`AUTHENTIK_ISSUER` is the URL the **backend** uses (JWKS, token exchange, `iss` check). The authorize and logout URLs
+are opened by the **browser**; if the browser reaches Authentik under another host, set `AUTHENTIK_PUBLIC_ISSUER`.
+Typical in dev, with Authentik in a container on port 9000:
 
 ```dotenv
 AUTHENTIK_ISSUER=http://host.docker.internal:9000/application/o/   # from the backend container
@@ -95,8 +99,13 @@ redirect URI the same on both sides.
    session in `sessionStorage`: it survives reloads, not closing the tab. It logs out when the token expires.
 5. API calls send `Authorization: Bearer <token>`.
 
-**Abmelden** only ends the session in this app, not the Authentik session: the next **Anmelden** may log in again
-without asking for the password.
+When the token expires or the backend refuses it (401), the session ends and the page offers **Erneut anmelden**. What
+was typed into a form stays in `sessionStorage` and comes back after the login, for the same user only.
+
+**Abmelden** ends the session in this app and opens Authentik's end-session URL, which ends the Authentik session if the
+provider has the right invalidation flow (see above). The user stays on Authentik's page: returning needs an
+`id_token_hint`, which Authentik rejects when backend and browser reach it under different hosts. To send people back, add
+a redirect stage to the flow.
 
 ## Token validation
 

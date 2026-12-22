@@ -1,5 +1,8 @@
 # Dev stack: no frontend container. Vite runs on the host
 # (cd frontend && npm run dev -- --host 0.0.0.0) and nginx proxies / to it.
+# Its own project name gives it its own DB volume: `down -v` here can't delete the data of docker-compose.yml
+name: bne_angebotskatalog_dev
+
 networks:
   backend-network:
     driver: bridge
@@ -9,7 +12,7 @@ services:
     build:
       context: ./database
       dockerfile: Dockerfile
-    container_name: bne_db
+    container_name: bne_dev_db
     restart: unless-stopped
     # Don't expose ports to host - only accessible within the network
     environment:
@@ -23,12 +26,19 @@ services:
       - ./database:/docker-entrypoint-initdb.d:ro
     networks:
       - backend-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      # The first start creates the database
+      start_period: 2m
 
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: bne_backend
+    container_name: bne_dev_backend
     restart: unless-stopped
     # The image's user can't write to the bind-mounted upload folder, which belongs to the host user
     user: root
@@ -52,15 +62,22 @@ services:
     networks:
       - backend-network
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 1m
 
   nginx:
     build:
       context: ./nginx
       dockerfile: Dockerfile
-    container_name: bne_nginx
+    container_name: bne_dev_nginx
     restart: unless-stopped
     ports:
       - "${PORT}:80"
@@ -69,7 +86,8 @@ services:
     networks:
       - backend-network
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

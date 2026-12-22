@@ -5,7 +5,7 @@ import { browser } from '../loginFlow';
 import { getAuthConfig } from '../../../api/auth';
 import { authConfig, currentLocation, me, renderRoutes, renderWithProviders, session, uuid } from '../../../test/utils';
 import { UserMenu } from '../UserMenu';
-import { loggedOut } from '../../../store/slices/authSlice';
+import { loggedOut, sessionExpired } from '../../../store/slices/authSlice';
 
 jest.mock('../../../api/auth');
 
@@ -144,10 +144,13 @@ test('logging out on a guarded page goes to the start page without a new login',
   expect(screen.getByText('Startseite')).toBeInTheDocument();
   expect(currentLocation()).toBe('/');
   await act(async () => {});
-  expect(assign).not.toHaveBeenCalled();
+  expect(assign.mock.calls).toEqual([[authConfig().logout_url]]);
 });
 
-test('an expired session offers to log in again instead of leaving the page', async () => {
+test.each([
+  ['an expired session', sessionExpired, true],
+  ['a session that ended otherwise', loggedOut, false],
+])('%s offers to log in again instead of leaving the page', async (_name, end, mentionsInput) => {
   getAuthConfigMock.mockResolvedValue(authConfig());
   const assign = jest.spyOn(browser, 'assign').mockImplementation(() => {});
   const { store, authLoaded } = renderRoutes(
@@ -158,10 +161,11 @@ test('an expired session offers to log in again instead of leaving the page', as
   await authLoaded();
 
   act(() => {
-    store.dispatch(loggedOut());
+    store.dispatch(end());
   });
 
   expect(screen.getByText('Sie sind nicht mehr angemeldet.')).toBeInTheDocument();
+  expect(screen.queryByText(/Nicht gespeicherte Eingaben/) !== null).toBe(mentionsInput);
   expect(assign).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Erneut anmelden' }));
   await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));

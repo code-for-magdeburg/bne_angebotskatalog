@@ -3,13 +3,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getAuthConfig } from "../../api/auth";
 import { useAppDispatch, useAppSelector } from "../../hooks/redux";
 import { authSelector } from "../../store";
-import { loggedOut, setConfig } from "../../store/slices/authSlice";
+import { clearDraft } from "../../store/draft";
+import { loggedOut, sessionExpired, setConfig } from "../../store/slices/authSlice";
 import { browser, startLogin } from "./loginFlow";
 
 // setTimeout overflows above this (~24.8 days)
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
-const DISABLED = { enabled: false, authorize_url: null, client_id: null, redirect_uri: null };
+const DISABLED = { enabled: false, authorize_url: null, client_id: null, redirect_uri: null, logout_url: null };
 
 interface AuthContextType {
   login: () => Promise<void>;
@@ -30,16 +31,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       .catch(() => dispatch(setConfig(DISABLED)));
   }, [dispatch]);
 
-  // Log out when the access token expires; there is no refresh
+  // End the session when the access token expires; there is no refresh
   useEffect(() => {
     if (!session) return;
     const remaining = session.expiresAt - Date.now();
     if (remaining <= 0) {
-      dispatch(loggedOut());
+      dispatch(sessionExpired());
       return;
     }
     const timer = setTimeout(() => {
-      if (Date.now() >= session.expiresAt) dispatch(loggedOut());
+      if (Date.now() >= session.expiresAt) dispatch(sessionExpired());
     }, Math.min(remaining, MAX_TIMEOUT_MS));
     return () => clearTimeout(timer);
   }, [session, dispatch]);
@@ -53,8 +54,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(() => {
     dispatch(loggedOut());
+    clearDraft();
     navigate("/");
-  }, [dispatch, navigate]);
+    // Otherwise "Anmelden" would log the next person on this computer straight back in
+    if (config?.logout_url) browser.assign(config.logout_url);
+  }, [config, dispatch, navigate]);
 
   return <AuthContext.Provider value={{ login, logout }}>{children}</AuthContext.Provider>;
 };

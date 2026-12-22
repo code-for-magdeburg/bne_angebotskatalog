@@ -1,5 +1,5 @@
 import { store } from '..';
-import reducer, { loggedIn, loggedOut, setConfig } from '../slices/authSlice';
+import reducer, { loggedIn, loggedOut, sessionExpired, setConfig } from '../slices/authSlice';
 import { loadSession, saveSession } from '../sessionStorage';
 import { authConfig, me, session, uuid } from '../../test/utils';
 
@@ -17,6 +17,13 @@ describe('authSlice', () => {
     expect(state).toEqual({ config: authConfig(), session: current });
     state = reducer(state, loggedOut());
     expect(state).toEqual({ config: authConfig(), session: null });
+  });
+
+  test('an expired session is remembered until the next login or logout', () => {
+    const expired = reducer({ config: null, session: session() }, sessionExpired());
+    expect(expired).toEqual({ config: null, session: null, expired: true });
+    expect(reducer(expired, loggedIn(session())).expired).toBeUndefined();
+    expect(reducer(expired, loggedOut()).expired).toBeUndefined();
   });
 });
 

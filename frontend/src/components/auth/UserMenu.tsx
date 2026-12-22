@@ -17,7 +17,7 @@ const ICON_LINK =
  * its offers), everyone else "Verwaltung".
  */
 export const UserMenu = () => {
-  const { config, session } = useAppSelector(authSelector);
+  const { config, session, expired } = useAppSelector(authSelector);
   const { login, logout } = useAuth();
 
   if (!config?.enabled) return null;
@@ -26,7 +26,7 @@ export const UserMenu = () => {
     return (
       <HeaderButton type="button" onClick={() => void login()}>
         <IconLogin2 size={16} stroke={1.75} aria-hidden="true" />
-        Anmelden
+        {expired ? "Erneut anmelden" : "Anmelden"}
       </HeaderButton>
     );
   }

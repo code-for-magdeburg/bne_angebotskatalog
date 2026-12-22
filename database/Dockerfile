@@ -7,7 +7,9 @@ RUN CGO_ENABLED=0 go install -trimpath -ldflags='-s -w' github.com/tianon/gosu@l
 
 FROM mariadb:13.1.2
 COPY --from=gosu /go/bin/gosu /usr/local/bin/gosu
+# pebble: a service manager in Ubuntu's base image that MariaDB doesn't use, built with an old Go as well
 RUN apt-get update \
     && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/bin/pebble \
     && gosu nobody true

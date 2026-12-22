@@ -41,7 +41,7 @@ You are called in one of two ways:
 
 ## Ground rules
 
-- Never run destructive DB commands (`down -v`, `docker volume rm`, `DROP`, `TRUNCATE`, `DELETE`). Never connect to prod. The dev DB (`bne_db`) may be queried read-only with `docker exec bne_db sh -c 'mariadb -u root -p"$MARIADB_ROOT_PASSWORD" institutions -e "…"'`, after asking. Write reset and `ALTER` commands into your report for the user to run.
+- Never run destructive DB commands (`down -v`, `docker volume rm`, `DROP`, `TRUNCATE`, `DELETE`). Never connect to prod. The dev DB (`bne_dev_db`) may be queried read-only with `docker exec bne_dev_db sh -c 'mariadb -u root -p"$MARIADB_ROOT_PASSWORD" institutions -e "…"'`, after asking. Write reset and `ALTER` commands into your report for the user to run.
 - Stay in scope: schema, ORM, seed data, and the code and tests that must change with them. List every other caller that has to adapt ("Ripple check").
 - Don't commit. Check `git status` / `git diff` first.
 - Don't weaken tests.

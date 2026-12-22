@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getAgents } from '../../api/agents';
 import { createOffer, deleteOffer, deleteOfferImage, updateOffer, uploadOfferImage } from '../../api/offers';
 import { useAsync } from '../../hooks/useAsync';
+import { useDraft, useKeepDraft } from '../../hooks/useDraft';
 import { useSubmit } from '../../hooks/useSubmit';
 import type { Session } from '../../store/slices/authSlice';
 import {
@@ -56,7 +57,9 @@ import {
   REQUIRED,
   validateAddress,
   validateLink,
+  type AddressValues,
   type Errors,
+  type LinkValues,
 } from './values';
 
 const OFFER_TYPE_OPTIONS = OFFER_TYPES.map((type) => ({ value: type, label: OFFER_TYPE_LABELS[type] })).sort((a, b) =>
@@ -91,6 +94,14 @@ const offerValues = (offer: Offer | null) => ({
 });
 
 type OfferValues = ReturnType<typeof offerValues>;
+
+interface OfferDraft {
+  values: OfferValues;
+  hasAddress: boolean;
+  address: AddressValues;
+  link: LinkValues;
+}
+
 type FieldErrors = Errors<
   | 'offer_type'
   | 'name'
@@ -171,12 +182,14 @@ interface OfferFormProps {
 /** Create or edit an offer, laid out like its detail page. */
 export const OfferForm = ({ offer, institution, session }: OfferFormProps) => {
   const navigate = useNavigate();
-  const { token } = session;
+  const { token, user } = session;
 
-  const [values, setValues] = useState(() => offerValues(offer));
-  const [hasAddress, setHasAddress] = useState(offer?.address != null);
-  const [address, setAddress] = useState(addressValues(offer?.address ?? null));
-  const [link, setLink] = useState(linkValues(offer?.link ?? null));
+  const draft = useDraft<OfferDraft>(user);
+  const [values, setValues] = useState(() => draft?.values ?? offerValues(offer));
+  const [hasAddress, setHasAddress] = useState(draft?.hasAddress ?? offer?.address != null);
+  const [address, setAddress] = useState(draft?.address ?? addressValues(offer?.address ?? null));
+  const [link, setLink] = useState(draft?.link ?? linkValues(offer?.link ?? null));
+  useKeepDraft(user, { values, hasAddress, address, link } satisfies OfferDraft, draft !== null);
   const [imageUrl, setImageUrl] = useState(offer?.image_url ?? null);
   const { attempted, saving, error, submit } = useSubmit();
 
@@ -215,7 +228,7 @@ export const OfferForm = ({ offer, institution, session }: OfferFormProps) => {
 
   return (
     <form noValidate onSubmit={onSubmit}>
-      <FormNotices created="Das Angebot ist angelegt. Jetzt können Sie ein Bild hochladen." />
+      <FormNotices created="Das Angebot ist angelegt. Jetzt können Sie ein Bild hochladen." restored={draft !== null} />
       <div className="mb-6">
         {offer ? (
           <ImageUpload

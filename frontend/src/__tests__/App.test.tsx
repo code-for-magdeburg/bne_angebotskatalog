@@ -28,7 +28,7 @@ jest.mock('../api/auth');
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(getAuthConfig).mockResolvedValue({
-    enabled: false, authorize_url: null, client_id: null, redirect_uri: null,
+    enabled: false, authorize_url: null, client_id: null, redirect_uri: null, logout_url: null,
   });
 });
 

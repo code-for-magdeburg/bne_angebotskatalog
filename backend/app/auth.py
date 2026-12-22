@@ -45,7 +45,7 @@ class AuthentikSettings:
     client_secret: str
     redirect_uri: str
     # Base URL as the browser reaches Authentik (AUTHENTIK_PUBLIC_ISSUER), for the
-    # authorize redirect; empty means the same as issuer_base. The backend's own
+    # login and logout redirects; empty means the same as issuer_base. The backend's own
     # calls (JWKS, token) and the `iss` check always use issuer_base.
     public_issuer_base: str = ""
 
@@ -65,6 +65,11 @@ class AuthentikSettings:
     @property
     def authorize_url(self) -> str:
         return f"{self.public_issuer_base or self.issuer_base}authorize/"
+
+    @property
+    def logout_url(self) -> str:
+        """Authentik's end-session endpoint, opened by the browser."""
+        return f"{self.public_issuer_base or self.issuer_base}{self.application}/end-session/"
 
 
 def authentik_settings() -> AuthentikSettings | None:

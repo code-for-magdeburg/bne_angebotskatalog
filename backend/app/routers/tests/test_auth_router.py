@@ -14,6 +14,7 @@ class TestConfig:
         assert response.status_code == 200
         assert response.json() == {
             "enabled": False, "authorize_url": None, "client_id": None, "redirect_uri": None,
+            "logout_url": None,
         }
 
     @pytest.mark.usefixtures("authentik_env")
@@ -24,15 +25,17 @@ class TestConfig:
             "authorize_url": "https://auth.example.org/application/o/authorize/",
             "client_id": AUTHENTIK_ENV["AUTHENTIK_CLIENT_ID"],
             "redirect_uri": AUTHENTIK_ENV["AUTHENTIK_REDIRECT_URI"],
+            "logout_url": "https://auth.example.org/application/o/bne/end-session/",
         }
         assert AUTHENTIK_ENV["AUTHENTIK_CLIENT_SECRET"] not in response.text
 
     @pytest.mark.usefixtures("authentik_env")
-    async def test_authorize_url_uses_the_public_issuer(self, client, monkeypatch):
+    async def test_browser_urls_use_the_public_issuer(self, client, monkeypatch):
         monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", "http://localhost:9000/application/o/")
         response = await client.get("/api/auth/config")
         assert response.status_code == 200
         assert response.json()["authorize_url"] == "http://localhost:9000/application/o/authorize/"
+        assert response.json()["logout_url"] == "http://localhost:9000/application/o/bne/end-session/"
 
     async def test_public_issuer_does_not_change_the_token_exchange(self, client, fake_authentik, monkeypatch):
         monkeypatch.setenv("AUTHENTIK_PUBLIC_ISSUER", "http://localhost:9000/application/o/")
